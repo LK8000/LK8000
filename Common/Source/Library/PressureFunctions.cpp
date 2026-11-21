@@ -106,7 +106,8 @@ double FindQNH(double alt_raw, double alt_known) {
 }
 
 
-
+// Standard atmosphere (ISA) air density in kg/m3 from QNE altitude (m).
+// Returns 1.225 kg/m3 at sea level.
 double AirDensity(double qne_altitude) {
   if (qne_altitude>44330){
       qne_altitude=44330;
@@ -123,38 +124,56 @@ double AirDensity(double qne_altitude) {
 }
 
 
-// divide TAS by this number to get IAS
+// Returns TAS/IAS = sqrt(rho0/rho) at the given QNE altitude (m).
+// Divide TAS by this number to get IAS, multiply IAS by it to get TAS.
 double AirDensityRatio(double qne_altitude) {
   double rho = AirDensity(qne_altitude);
   double rho_rat = sqrt(1.225/rho);
   return rho_rat;
 }
 
-// Air Density(kg/m3) from relative humidity(%), temperature(°C) and absolute pressure(Pa)
+// Moist air density (kg/m3) from:
+//   hr        = relative humidity as a FRACTION (0.0 .. 1.0), NOT a percentage
+//   temp      = air temperature (degrees C)
+//   abs_press = absolute (static) pressure (Pa)
+// rho = (p - 0.378 * e) / (Rd * T), where e is the water vapour pressure
+// computed with a Magnus-type approximation (230.617 ~ 0.378 * 610.8 Pa).
 double AirDensity( double hr, double temp, double abs_press ) {
   return (1/(287.06*(temp+273.15)))*(abs_press - 230.617 * hr * exp((17.5043*temp)/(241.2+temp)));
 }
 
-// Air Speed from air density, humidity, temperature and absolute pressure
+// True Air Speed (m/s) from dynamic pressure, humidity, temperature and
+// absolute pressure, using the incompressible Bernoulli equation:
+//   TAS = sqrt(2 * delta_press / rho)
+//   delta_press = differential (pitot - static) pressure (Pa)
+//   hr          = relative humidity as a FRACTION (0.0 .. 1.0)
+//   temp        = air temperature (degrees C)
+//   abs_press   = absolute static pressure (Pa)
+// Accurate to about 1% up to ~250 km/h; not valid at high speed.
 double TrueAirSpeed( double delta_press, double hr, double temp, double abs_press ) {
   double rho = AirDensity(hr,temp,abs_press);
   return sqrt(2 * delta_press / rho);
 }
 
-// True Air Speed from Indicated Air Speed and QNE Altitude
-double TrueAirSpeed( double ias, double qne_altitude) {
+// True Air Speed from Indicated Air Speed and QNE altitude (ISA atmosphere).
+// TAS = IAS * sqrt(rho0 / rho), with rho0 = 1.225 kg/m3.
+// ias and the returned TAS share the same unit.
+double TrueAirSpeed(double ias, double qne_altitude) {
   double rho = AirDensity(qne_altitude);
   return ias * sqrt(1.225 / rho);
 }
 
-// Indicated Air Speed from True Air Speed and QNE Altitude
-double IndicatedAirSpeed( double tas, double qne_altitude) {
+// Indicated Air Speed from True Air Speed and QNE altitude (ISA atmosphere).
+// IAS = TAS / sqrt(rho0 / rho), with rho0 = 1.225 kg/m3.
+// tas and the returned IAS share the same unit.
+double IndicatedAirSpeed(double tas, double qne_altitude) {
   double rho = AirDensity(qne_altitude);
   return tas / sqrt(1.225 / rho);
 }
 
 #ifndef DOCTEST_CONFIG_DISABLE
 #include <doctest/doctest.h>
+#include <cmath>
 
 TEST_CASE("pressure") {
 
@@ -219,6 +238,103 @@ TEST_CASE("pressure") {
 
 
   QNH = old_QNH;
+}
+
+using doctest::Approx;
+
+TEST_CASE("AirDensity (QNE altitude) matches ISA") {
+  SUBCASE("sea level is 1.225 kg/m3") {
+    CHECK(AirDensity(0.0) == Approx(1.225).epsilon(1e-4));
+  }
+  SUBCASE("5000 m is about 0.7364 kg/m3") {
+    CHECK(AirDensity(5000.0) == Approx(0.7364).epsilon(2e-3));
+  }
+  SUBCASE("10000 m is about 0.4135 kg/m3") {
+    CHECK(AirDensity(10000.0) == Approx(0.4135).epsilon(5e-3));
+  }
+  SUBCASE("density decreases with altitude") {
+    CHECK(AirDensity(0.0) > AirDensity(1000.0));
+    CHECK(AirDensity(1000.0) > AirDensity(5000.0));
+    CHECK(AirDensity(5000.0) > AirDensity(10000.0));
+  }
+  SUBCASE("density is always positive") {
+    CHECK(AirDensity(44330.0) > 0.0);
+    CHECK(AirDensity(100000.0) > 0.0);
+    CHECK(AirDensity(-1000.0) > 0.0);
+  }
+}
+
+TEST_CASE("TrueAirSpeed from IAS and QNE altitude") {
+  SUBCASE("TAS equals IAS at sea level") {
+    CHECK(TrueAirSpeed(100.0, 0.0) == Approx(100.0).epsilon(1e-4));
+    CHECK(TrueAirSpeed(27.8, 0.0) == Approx(27.8).epsilon(1e-4));
+  }
+  SUBCASE("TAS/IAS is about 1.290 at 5000 m") {
+    CHECK(TrueAirSpeed(100.0, 5000.0) == Approx(129.0).epsilon(2e-3));
+  }
+  SUBCASE("TAS/IAS is about 1.722 at 10000 m") {
+    CHECK(TrueAirSpeed(100.0, 10000.0) == Approx(172.2).epsilon(5e-3));
+  }
+  SUBCASE("TAS grows with altitude for a constant IAS") {
+    CHECK(TrueAirSpeed(100.0, 1000.0) > TrueAirSpeed(100.0, 0.0));
+    CHECK(TrueAirSpeed(100.0, 3000.0) > TrueAirSpeed(100.0, 1000.0));
+    CHECK(TrueAirSpeed(100.0, 8000.0) > TrueAirSpeed(100.0, 3000.0));
+  }
+  SUBCASE("TAS is linear in IAS") {
+    CHECK(TrueAirSpeed(200.0, 3000.0) == Approx(2.0 * TrueAirSpeed(100.0, 3000.0)));
+    CHECK(TrueAirSpeed(0.0, 3000.0) == Approx(0.0));
+  }
+  SUBCASE("TAS uses the ratio from AirDensityRatio") {
+    CHECK(TrueAirSpeed(100.0, 4000.0) == Approx(100.0 * AirDensityRatio(4000.0)));
+  }
+}
+
+TEST_CASE("IndicatedAirSpeed from TAS and QNE altitude") {
+  SUBCASE("IAS equals TAS at sea level") {
+    CHECK(IndicatedAirSpeed(100.0, 0.0) == Approx(100.0).epsilon(1e-4));
+  }
+  SUBCASE("IAS is about 77.5 when TAS is 100 at 5000 m") {
+    CHECK(IndicatedAirSpeed(100.0, 5000.0) == Approx(77.5).epsilon(2e-3));
+  }
+  SUBCASE("IAS is about 58.1 when TAS is 100 at 10000 m") {
+    CHECK(IndicatedAirSpeed(100.0, 10000.0) == Approx(58.1).epsilon(5e-3));
+  }
+  SUBCASE("IAS decreases with altitude for a constant TAS") {
+    CHECK(IndicatedAirSpeed(100.0, 1000.0) < IndicatedAirSpeed(100.0, 0.0));
+    CHECK(IndicatedAirSpeed(100.0, 5000.0) < IndicatedAirSpeed(100.0, 1000.0));
+  }
+  SUBCASE("IAS = TAS / AirDensityRatio") {
+    CHECK(IndicatedAirSpeed(100.0, 4000.0) == Approx(100.0 / AirDensityRatio(4000.0)));
+  }
+}
+
+TEST_CASE("IAS <-> TAS round trip") {
+  const double altitudes[] = { -200.0, 0.0, 500.0, 1500.0, 3000.0, 5000.0, 8000.0, 12000.0 };
+  const double speeds[]    = { 0.0, 10.0, 27.8, 100.0, 250.0 };
+
+  for (double alt : altitudes) {
+    for (double v : speeds) {
+      CAPTURE(alt);
+      CAPTURE(v);
+      CHECK(IndicatedAirSpeed(TrueAirSpeed(v, alt), alt) == Approx(v));
+      CHECK(TrueAirSpeed(IndicatedAirSpeed(v, alt), alt) == Approx(v));
+    }
+  }
+}
+
+TEST_CASE("Altitude clamping") {
+  SUBCASE("below -200 m is clamped to -200 m") {
+    CHECK(TrueAirSpeed(100.0, -5000.0) == Approx(TrueAirSpeed(100.0, -200.0)));
+    CHECK(IndicatedAirSpeed(100.0, -5000.0) == Approx(IndicatedAirSpeed(100.0, -200.0)));
+  }
+  SUBCASE("above 44330 m is clamped to 44330 m") {
+    CHECK(TrueAirSpeed(100.0, 60000.0) == Approx(TrueAirSpeed(100.0, 44330.0)));
+    CHECK(IndicatedAirSpeed(100.0, 60000.0) == Approx(IndicatedAirSpeed(100.0, 44330.0)));
+  }
+  SUBCASE("results stay finite at the limits") {
+    CHECK(std::isfinite(TrueAirSpeed(100.0, 44330.0)));
+    CHECK(std::isfinite(TrueAirSpeed(100.0, -200.0)));
+  }
 }
 
 #endif
