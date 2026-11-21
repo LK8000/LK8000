@@ -176,6 +176,7 @@ BOOL XTOD(DeviceDescriptor_t* d, std::string_view sv, NMEA_INFO* GPS_INFO) {
     const std::lock_guard lock(CritSec_FlightData);
     if (GliderPolar::Update(ps, ar, auw, harness)) {
       std::string model(fields[GLIDER_MODEL]);
+      trim_inplace(model);
       from_unknown_charset(model.c_str(), szPolarName);
       GlidePolar::WingArea = ps;
       GlidePolar::SetBallast();
