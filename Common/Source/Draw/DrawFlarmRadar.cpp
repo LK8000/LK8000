@@ -25,6 +25,7 @@
 #include "ScreenGeometry.h"
 #include "Asset.hpp"
 #include "Dialogs/dlgMultiSelectList.h"
+#include <algorithm>
 
 extern POINT startScreen;
 
@@ -930,10 +931,6 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
 	  nEntrys=0;
 
 
-
-	int iTmp;
-
-
 	/**********************************************
 	 * loop over FLARM objects.
 	 */
@@ -987,21 +984,9 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
 
 	}
 
-    for (int i=0; i < nEntrys; i++)
-    {
-      for(int j=i+1; j < nEntrys; j++)
-      {
-	    LKASSERT(i<FLARM_MAX_TRAFFIC);
-		LKASSERT(aiSortArray[i]>=0 && aiSortArray[i]<FLARM_MAX_TRAFFIC);
-		if(asFLARMPos[aiSortArray[i]].fAlt  > asFLARMPos[aiSortArray[j]].fAlt )
-		{
-		  LKASSERT(j<FLARM_MAX_TRAFFIC);
-		  iTmp = aiSortArray[i];
-		  aiSortArray[i] = aiSortArray[j];
-		  aiSortArray[j] = iTmp;
-		}
-      }
-    }
+  std::ranges::sort(std::span(aiSortArray, nEntrys), [](int a, int b) {
+    return asFLARMPos[a].fAlt > asFLARMPos[b].fAlt;
+  });
 
     /***********************************************
      * draw traces
@@ -1193,19 +1178,10 @@ if(SPLITSCREEN_FACTOR >0)
 /*************************************************************************
  * sideview
  *************************************************************************/
-  for (int i=0; i < nEntrys; i++){
-    for(int j=i+1; j < nEntrys; j++) {
-	  LKASSERT(i>=0 && i<FLARM_MAX_TRAFFIC);
-	  LKASSERT(aiSortArray[i]>=0 && aiSortArray[i]<FLARM_MAX_TRAFFIC);
-	  if(asFLARMPos[aiSortArray[i]].fy  < asFLARMPos[aiSortArray[j]].fy )
-	  {
-	    iTmp = aiSortArray[i];
-	    LKASSERT(j<FLARM_MAX_TRAFFIC);
-	    aiSortArray[i] = aiSortArray[j];
-	    aiSortArray[j] = iTmp;
-	  }
-    }
-  }
+  std::ranges::sort(std::span(aiSortArray, nEntrys), [](int a, int b) {
+    return asFLARMPos[a].fy < asFLARMPos[b].fy;
+  });
+
 /***********************************************
  * FLARM object loop
  ***********************************************/
