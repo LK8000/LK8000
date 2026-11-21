@@ -7,13 +7,16 @@
 */
 
 
-#include "Util/tstring.hpp"
 #include "externs.h"
 #include "LKObjects.h"
 #include "Bitmaps.h"
 #include "DoInits.h"
 #include "FlarmRadar.h"
 #include "ScreenProjection.h"
+#include <array>
+#include <algorithm>
+#include <cmath>
+#include "Util/tstring.hpp"
 
 extern const LKBrush* variobrush[NO_VARIO_COLORS];
 
@@ -50,9 +53,9 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
   if (!DrawInfo.FLARM_Available) return;
 
   // init scaled coords for traffic icon
-static int	iCircleSize = 7;
-static int	iRectangleSize = 4;
-  static short tscaler=0;
+  static int iCircleSize = 7;
+  static int iRectangleSize = 4;
+  static short tscaler = 0;
   if (DoInit(MDI_DRAWFLARMTRAFFIC)) {
 
 	switch (ScreenSize) {
@@ -82,45 +85,27 @@ static int	iRectangleSize = 4;
 	}
   }
 
-  POINT Arrow[5];
-
   TCHAR lbuffer[50];
 
   const auto hpold = Surface.SelectObject(LKPen_Black_N1);
-
-  int i;
-  int painted=0;
-
-//  double dX, dY;
+  const auto oldfont = Surface.SelectObject(LK8MapFont);
 
   TextInBoxMode_t displaymode = {};
   displaymode.NoSetFont = 1;
 
-  #if 0
-  double screenrange = GetApproxScreenRange();
-  double scalefact = screenrange/6000.0; // FIX 100820
-  #endif
-
-
-
-
-  const auto oldfont = Surface.SelectObject(LK8MapFont);
-
   //first draw max. 10 Flarm-Objects on Ground (black dot)
   //so that the ground-objects are in background of the flying-objects
-  for (i=0,painted=0; i<FLARM_MAX_TRAFFIC; i++) {
-    if (painted>=10) {
-      i=FLARM_MAX_TRAFFIC;
-      continue;
-    }
+  for (int i = 0, painted = 0; painted < 10 && i < FLARM_MAX_TRAFFIC; i++) {
+	const auto& traffic = DrawInfo.FLARM_Traffic[i];
+    
+    if ((traffic.RadioId != 0) &&
+        (traffic.Status != LKT_ZOMBIE) &&
+        (traffic.Speed == 0)) {
 
-    if ( (DrawInfo.FLARM_Traffic[i].RadioId != 0) && (DrawInfo.FLARM_Traffic[i].Status != LKT_ZOMBIE) && (DrawInfo.FLARM_Traffic[i].Speed == 0 ) ) {
-
-      double target_lon = DrawInfo.FLARM_Traffic[i].Longitude;
-      double target_lat = DrawInfo.FLARM_Traffic[i].Latitude;
+      double target_lon = traffic.Longitude;
+      double target_lat = traffic.Latitude;
 
       if (!PointVisible(target_lon, target_lat)) {
-        // StartupStore(_T("... This traffic is not visible on map with current zoom%s"),NEWLINE);
         continue;
       }
 
@@ -130,7 +115,7 @@ static int	iRectangleSize = 4;
       FlarmLabel(lbuffer, DrawInfo.FLARM_Traffic[i]);
       displaymode.Border = 1;
 
-      if (_tcslen(lbuffer)>0) {
+      if (_tcslen(lbuffer) > 0) {
         TextInBox(Surface, &rc, lbuffer, sc.x+tscaler, sc.y+tscaler, &displaymode, false);
       }
       // Aircraft is on ground        
@@ -145,140 +130,75 @@ static int	iRectangleSize = 4;
     create a Buddy-List, which will be prefered to other objects (The Buddy(Friends) should be prefered displayed)
     create a sorting depending on Buddy, dist (maybe we can use the existing Flarm-id-List as Buddy-List)
   */
-  for (i=0,painted=0; i<FLARM_MAX_TRAFFIC; i++) {
+  for (int i = 0, painted = 0; painted < 10 && i < FLARM_MAX_TRAFFIC; i++) {
+    const auto& traffic = DrawInfo.FLARM_Traffic[i];
 
-	// limit to 10 icons map traffic
-	if (painted>=10) {
-		i=FLARM_MAX_TRAFFIC;
-		continue;
-	}
+    if ((traffic.RadioId != 0) &&
+        (traffic.Status != LKT_ZOMBIE) &&
+        (traffic.Speed > 0)) {
 
-	if ( (DrawInfo.FLARM_Traffic[i].RadioId != 0) && (DrawInfo.FLARM_Traffic[i].Status != LKT_ZOMBIE) && (DrawInfo.FLARM_Traffic[i].Speed > 0)){
+      double target_lon = traffic.Longitude;
+      double target_lat = traffic.Latitude;
 
-		double target_lon;
-		double target_lat;
+      if (!PointVisible(target_lon, target_lat)) {
+        continue;
+      }
 
-		target_lon = DrawInfo.FLARM_Traffic[i].Longitude;
-		target_lat = DrawInfo.FLARM_Traffic[i].Latitude;
+      painted++;
 
-                if (!PointVisible(target_lon, target_lat)) {
-                   // StartupStore(_T("... This traffic is not visible on map with current zoom%s"),NEWLINE);
-                   continue;
-                }
+      POINT sc = _Proj.ToRasterPoint(target_lat, target_lon);
+      FlarmLabel(lbuffer, traffic);
+      if (traffic.Average30s >= 0.1) {
+        size_t len = _tcslen(lbuffer);
+        lk::snprintf(lbuffer + len, std::size(lbuffer) - len, _T("%s%.1f"),
+                     ((len > 0) ? _T(":") : _T("")),
+                     Units::ToVerticalSpeed(traffic.Average30s));
+      }
 
-		painted++;
+      displaymode.Border = 1;
 
-		#if (0) // No scaling, wrong
-		if ((EnableFLARMMap==2)&&(scalefact>1.0)) {
+      if (_tcslen(lbuffer) > 0) {
+        TextInBox(Surface, &rc, lbuffer, sc.x + tscaler, sc.y + tscaler,
+                  &displaymode, false);
+      }
 
-			double distance;
-			double bearing;
+      /*************************************************************************
+       * calculate climb color
+       *************************************************************************/
 
-			DistanceBearing(DrawInfo.Latitude, DrawInfo.Longitude, target_lat, target_lon, &distance, &bearing);
-			FindLatitudeLongitude(DrawInfo.Latitude, DrawInfo.Longitude, bearing, distance*scalefact, &target_lat, &target_lon);
-		}
-		#endif
-      
-		POINT sc, sc_name, sc_av;
-		sc = _Proj.ToRasterPoint(target_lat, target_lon);
+      int iVarioIdx = static_cast<int>(std::floor(2 * traffic.Average30s)) +
+                      std::size(variobrush) / 2;
+      iVarioIdx = std::clamp<int>(iVarioIdx, 0, std::size(variobrush) - 1);
+      Surface.SelectObject(*variobrush[iVarioIdx]);
 
-		sc_name = sc;
+      switch (traffic.Status) {  // 100321
+        case LKT_GHOST:
+          Surface.Rectangle(sc.x - iRectangleSize, sc.y - iRectangleSize,
+                            sc.x + iRectangleSize, sc.y + iRectangleSize);
+          break;
+        case LKT_ZOMBIE:
+          Surface.DrawCircle(sc.x, sc.y, iCircleSize, PixelRect(rc), true);
+          break;
+        default:
+          auto Arrow =
+              std::to_array<POINT>({{-4, 5}, {0, -6}, {4, 5}, {0, 2}, {-4, 5}});
+          for (auto& p : Arrow) {
+            p.x *= 1.7;
+            p.y *= 1.7;
+          }
+          PolygonRotateShift(Arrow.data(), Arrow.size(), sc.x, sc.y,
+                             traffic.TrackBearing - DisplayAngle);
+          Surface.Polygon(Arrow);
+          break;
+      }
 
-		sc_name.y -= NIBLSCALE(16);
-		sc_av = sc_name;
-
-		FlarmLabel(lbuffer, DrawInfo.FLARM_Traffic[i]);
-                
-		if (DrawInfo.FLARM_Traffic[i].Average30s>=0.1) {
-                  size_t len = _tcslen(lbuffer);
-                  if (len > 0)
-                    lk::snprintf(lbuffer + len, std::size(lbuffer) - len, _T(":%.1f"),Units::ToVerticalSpeed(DrawInfo.FLARM_Traffic[i].Average30s));
-                  else
-                    lk::snprintf(lbuffer,_T("%.1f"),Units::ToVerticalSpeed(DrawInfo.FLARM_Traffic[i].Average30s));
-		}
-
-		displaymode.Border=1;
-
-		if (_tcslen(lbuffer)>0)
-		TextInBox(Surface, &rc, lbuffer, sc.x+tscaler, sc.y+tscaler, &displaymode, false);
-
-		// red circle
-		if ((DrawInfo.FLARM_Traffic[i].AlarmLevel>0) && (DrawInfo.FLARM_Traffic[i].AlarmLevel<4)) {
-			DrawBitmapIn(Surface, sc, hFLARMTraffic);
-		}
-#if 1 // 1
-		Arrow[0].x = -4;
-		Arrow[0].y = 5;
-		Arrow[1].x = 0;
-		Arrow[1].y = -6;
-		Arrow[2].x = 4;
-		Arrow[2].y = 5;
-		Arrow[3].x = 0;
-		Arrow[3].y = 2;
-		Arrow[4].x = -4;
-		Arrow[4].y = 5;
-
-		for (int q=0; q < 5; q++)
-		{
-			Arrow[q].x  = (LONG) ((double)Arrow[q].x * 1.7);
-			Arrow[q].y  = (LONG) ((double)Arrow[q].y * 1.7);
-		}
-#else
-
-		Arrow[0].x = scaler[0];
-		Arrow[0].y = scaler[1];
-		Arrow[1].x = 0;
-		Arrow[1].y = scaler[2];
-		Arrow[2].x = scaler[3];
-		Arrow[2].y = scaler[1];
-		Arrow[3].x = 0;
-		Arrow[3].y = scaler[4];
-		Arrow[4].x = scaler[0];
-		Arrow[4].y = scaler[1];
-#endif
-
-
-/*
-		switch (DrawInfo.FLARM_Traffic[i].Status) { // 100321
-			case LKT_GHOST:
-				Surface.SelectObject(yellowBrush);
-				break;
-			case LKT_ZOMBIE:
-				Surface.SelectObject(redBrush);
-				break;
-			default:
-				Surface.SelectObject(greenBrush);
-				break;
-		}
-*/
-		  /*************************************************************************
-		   * calculate climb color
-		   *************************************************************************/
-
-		  int iVarioIdx = (int)(2*DrawInfo.FLARM_Traffic[i].Average30s  -0.5)+NO_VARIO_COLORS/2;
-		  if(iVarioIdx < 0) iVarioIdx =0;
-		  if(iVarioIdx >= NO_VARIO_COLORS) iVarioIdx =NO_VARIO_COLORS-1;
-		  Surface.SelectObject(*variobrush[iVarioIdx]);
-
-		  switch (DrawInfo.FLARM_Traffic[i].Status) { // 100321
-			case LKT_GHOST:
-				Surface.Rectangle(sc.x-iRectangleSize,  sc.y-iRectangleSize,sc.x+iRectangleSize, sc.y+iRectangleSize);
-				break;
-			case LKT_ZOMBIE:
-				Surface.DrawCircle(sc.x,  sc.x, iCircleSize, PixelRect(rc), true );
-				break;
-			default:
-				PolygonRotateShift(Arrow, 5, sc.x, sc.y, DrawInfo.FLARM_Traffic[i].TrackBearing - DisplayAngle);
-				Surface.Polygon(Arrow,5);
-				break;
-		  }
-
-	}
+      // red circle
+      if ((traffic.AlarmLevel > 0) && (traffic.AlarmLevel < 4)) {
+        DrawBitmapIn(Surface, sc, hFLARMTraffic);
+      }
+    }
   }
 
   Surface.SelectObject(oldfont);
   Surface.SelectObject(hpold);
-
 }
-
-
