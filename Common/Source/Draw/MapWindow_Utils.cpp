@@ -57,17 +57,9 @@ bool MapWindow::PointInRect(const double &lon, const double &lat,
     return false;
 }
 
-
-bool MapWindow::PointVisible(const double &lon, const double &lat) {
-  if ((lon> screenbounds_latlon.minx) &&
-      (lon< screenbounds_latlon.maxx) &&
-      (lat> screenbounds_latlon.miny) &&
-      (lat< screenbounds_latlon.maxy))
-    return true;
-  else
-    return false;
+bool MapWindow::PointVisible(const double& lon, const double& lat) {
+  return PointInRect(lon, lat, screenbounds_latlon);
 }
-
 
 bool MapWindow::PointVisible(const POINT &P)
 {
