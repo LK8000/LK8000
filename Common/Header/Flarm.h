@@ -10,6 +10,7 @@
 #define _FLARM_H
 
 #include <cstdint>
+#include "tchar.h"
 
 // Max number of local ids in file
 #define MAXFLARMLOCALS	50
