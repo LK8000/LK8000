@@ -55,7 +55,7 @@ bool DoCalculations(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
   // second thing: if available, get external wind precalculated!
   if ((ExternalWindAvailable(*Basic)) && (AutoWindMode == D_AUTOWIND_EXTERNAL)) {
     const auto& Wind = Basic->ExternalWind.value();
-    if (Wind.Speed > 0. && Wind.Speed < 35.) {
+    if (Wind.Speed >= 0. && Wind.Speed < 35.) {
       Calculated->WindSpeed = Wind.Speed;
       Calculated->WindBearing = Wind.Direction;
     }
