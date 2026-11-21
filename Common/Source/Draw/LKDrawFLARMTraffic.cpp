@@ -7,6 +7,7 @@
 */
 
 
+#include "Util/tstring.hpp"
 #include "externs.h"
 #include "LKObjects.h"
 #include "Bitmaps.h"
@@ -14,7 +15,32 @@
 #include "FlarmRadar.h"
 #include "ScreenProjection.h"
 
-extern const LKBrush * variobrush[NO_VARIO_COLORS];
+extern const LKBrush* variobrush[NO_VARIO_COLORS];
+
+namespace {
+
+bool ValidCn(tstring_view Cn) {
+  return !Cn.empty() && Cn[0] != _T('?');
+}
+
+bool ValidName(tstring_view Name) {
+  return !Name.empty() && Name[0] != _T('?') && Name[0] != _T(' ');
+}
+
+template <size_t size>
+void FlarmLabel(TCHAR (&buffer)[size], const FLARM_TRAFFIC& item) {
+  if (ValidCn(item.Cn)) {  // 100322
+    lk::strcpy(buffer, item.Cn);
+  }
+  else if (ValidName(item.Name)) {
+    lk::strcpy(buffer, item.Name);
+  }
+  else {
+    lk::strcpy(buffer, _T(""));
+  }
+}
+
+}  // namespace
 
 // This is painting traffic icons on the screen.
 void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const ScreenProjection& _Proj, const POINT& Orig_Aircraft) {
@@ -101,11 +127,8 @@ static int	iRectangleSize = 4;
       painted++;
 
       POINT sc = _Proj.ToRasterPoint(target_lat, target_lon);
-      lk::strcpy(lbuffer,_T(""));
-      if (DrawInfo.FLARM_Traffic[i].Cn[0]!=_T('?')) { // 100322
-        _tcscat(lbuffer,DrawInfo.FLARM_Traffic[i].Cn);
-      }
-      displaymode.Border=1;
+      FlarmLabel(lbuffer, DrawInfo.FLARM_Traffic[i]);
+      displaymode.Border = 1;
 
       if (_tcslen(lbuffer)>0) {
         TextInBox(Surface, &rc, lbuffer, sc.x+tscaler, sc.y+tscaler, &displaymode, false);
@@ -164,12 +187,8 @@ static int	iRectangleSize = 4;
 		sc_name.y -= NIBLSCALE(16);
 		sc_av = sc_name;
 
-		lk::strcpy(lbuffer,_T(""));
-		if (DrawInfo.FLARM_Traffic[i].Cn[0] != 0 && DrawInfo.FLARM_Traffic[i].Cn[0] != _T('?')) { // 100322
-			_tcscat(lbuffer,DrawInfo.FLARM_Traffic[i].Cn);
-		} else if (DrawInfo.FLARM_Traffic[i].Name[0] != 0 && DrawInfo.FLARM_Traffic[i].Name[0] != _T('?') && DrawInfo.FLARM_Traffic[i].Name[0] != _T(' ')) {
-			_tcscat(lbuffer,DrawInfo.FLARM_Traffic[i].Name);
-		}
+		FlarmLabel(lbuffer, DrawInfo.FLARM_Traffic[i]);
+                
 		if (DrawInfo.FLARM_Traffic[i].Average30s>=0.1) {
                   size_t len = _tcslen(lbuffer);
                   if (len > 0)
