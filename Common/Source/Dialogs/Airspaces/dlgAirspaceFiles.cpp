@@ -11,6 +11,7 @@
 #include "dlgTools.h"
 #include "WindowControls.h"
 #include "resource.h"
+#include "utils/printf.h"
 
 
 static void getVariables(WndForm * pForm) {
@@ -42,29 +43,20 @@ static void OnCloseClicked(WndButton* pWnd){
     if(pForm) {
       getVariables(pForm);
 
-      bool bIdenti = false;
-      for (unsigned int i=0 ; i < NO_AS_FILES-1; i++) {
-        if (_tcslen(szAirspaceFile[i])> 0) {
-          for (unsigned int j=(i+1) ; j < NO_AS_FILES; j++) {
+      std::set<std::basic_string<TCHAR>> seen_files;
+      for (unsigned int i = 0; i < NO_AS_FILES; i++) {
+        if (_tcslen(szAirspaceFile[i]) > 0) {
+          auto result = seen_files.insert(szAirspaceFile[i]);
+          if (!result.second) {
             TCHAR tmp[MAX_PATH];
-            if (_tcslen(szAirspaceFile[j])> 0) {
-              if (_tcscmp(szAirspaceFile[i],szAirspaceFile[j])==0) {
-                _sntprintf(tmp, MAX_PATH, _T("%s %u %s %u %s!"), 
-                                  MsgToken<2338>(), // _@M2338_ "Airspace Files"
-                                  i+1,
-                                  MsgToken<2345>() , //_@M2345_ "and"
-                                  j+1,
-                                  MsgToken<2346>() //_@M2346_ "are identical"
-                                );
-                MessageBoxX(  tmp, MsgToken<356>(),  mbOk) ;  // _@M356_ "Information"
-                bIdenti = true;
-              }
-            }
+            lk::snprintf(tmp, _T(R"(%s "%d" %s!)"),
+                         MsgToken<2338>(),  // _@M2338_ "Airspace Files"
+                         i + 1,
+                         MsgToken<2347>());  //_@M2347_ "has duplicates"
+            MessageBoxX(tmp, MsgToken<356>(), mbOk);  // _@M356_ "Information"
+            return;
           }
         }
-      }
-      if (bIdenti) {
-        return;
       }
       pForm->SetModalResult(mrOK);
     }
