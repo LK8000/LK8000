@@ -496,22 +496,16 @@ static void OnSaveClicked(WndButton* pWnd){
 	return;
   }
 
-  if (file_index>0) {
-	// file already exists! ask if want to overwrite
-        TCHAR sTmp[500];
-	_sntprintf(sTmp, std::size(sTmp), TEXT("%s: '%s'"),
-	// LKTOKEN  _@M696_ = "Task file already exists"
-		MsgToken<696>(),
-		dfe->GetAsString());
+  if (file_index > 0) {
+    // file already exists! ask if want to overwrite
+    TCHAR sTmp[500];
+    // LKTOKEN  _@M696_ = "Task file already exists"
+    lk::snprintf(sTmp, _T("%s: '%s'"), MsgToken<696>(), dfe->GetAsString());
 
-		if(MessageBoxX(
-			sTmp,
-			// LKTOKEN  _@M510_ = "Overwrite?"
-			MsgToken<510>(),
-			mbYesNo) != IdYes) {
-
-			return;
-		}
+    // LKTOKEN  _@M510_ = "Overwrite?"
+    if (MessageBoxX(sTmp, MsgToken<510>(), mbYesNo) != IdYes) {
+      return;
+    }
   }
 
   TCHAR file_name[MAX_PATH];
@@ -542,7 +536,7 @@ static void OnLoadClicked(WndButton* pWnd){ // 091216
     bool load_task = true;
     if (ValidTaskPoint(ActiveTaskPoint) && ValidTaskPoint(1)) {
       TCHAR msg[180];
-      _sntprintf(msg,180, TEXT("%s %s ?"), MsgToken<891>(), MsgToken<907>()); // Clear old task and load task
+      lk::snprintf(msg, _T("%s %s ?"), MsgToken<891>(), MsgToken<907>()); // Clear old task and load task
       if (MessageBoxX(msg, _T(" "), mbYesNo) != IdYes) {
         load_task = false;
       }
@@ -564,7 +558,7 @@ static void OnLoadClicked(WndButton* pWnd){ // 091216
 
   if (file_index>0) {
     if (ValidTaskPoint(ActiveTaskPoint) && ValidTaskPoint(1) && (_tcsicmp(wextension,_T(LKS_WP_CUP))!=0)) {
-      lk::snprintf(file_name, TEXT("%s '%s' ?"), MsgToken<891>(), dfe->GetAsString()); // Clear old task and load
+      lk::snprintf(file_name, _T("%s '%s' ?"), MsgToken<891>(), dfe->GetAsString()); // Clear old task and load
       if(MessageBoxX(file_name, _T(" "), mbYesNo) == IdNo) {
         return;
       }
@@ -612,7 +606,7 @@ static void OnDeleteClicked(WndButton* pWnd){
 
   int file_index = dfe->GetAsInteger();
   if (file_index>0) {
-	lk::snprintf(file_name, TEXT("%s '%s' ?"), MsgToken<1789>(), dfe->GetAsString()); // Delete task file?
+	lk::snprintf(file_name, _T("%s '%s' ?"), MsgToken<1789>(), dfe->GetAsString()); // Delete task file?
 	if(MessageBoxX(file_name, _T(" "), mbYesNo) == IdNo) {
 		return;
 	}
