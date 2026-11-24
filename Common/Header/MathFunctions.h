@@ -12,7 +12,8 @@
 #ifndef MATHFUNCTIONS_H
 #define	MATHFUNCTIONS_H
 
-#include "Math/Util.hpp" // for iround and uround
+#include "Math/Util.hpp"  // for iround and uround
+#include "types.h"
 
 void rotate(double &xin, double &yin, const double &angle);
 void rotatescale(double &xin, double &yin, const double &angle, const double &scale);
