@@ -68,7 +68,7 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
     transform.Apply(windsock, 5);
     Surface.SelectObject(LKBrush_Red);
     Surface.SelectObject(LKPen_Black_N1);
-    Surface.Polygon(windsock,5);
+    Surface.Polygon(windsock, 5);
 
 	//Draw white stripe 1
 	windsock[0].x = 22;
@@ -90,7 +90,7 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
     transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
-    Surface.Polygon(windsock,5);
+    Surface.Polygon(windsock, 5);
 
 	//Draw white stripe 2
 	windsock[0].x = 19;
@@ -112,7 +112,7 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
     transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
-    Surface.Polygon(windsock,5);
+    Surface.Polygon(windsock, 5);
   Surface.SelectObject(oldfont);
   Surface.SelectObject(hpold);
 }
@@ -151,7 +151,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
   }
 
   //POINT Arrow[5];
-  POINT windsock[8];
+  POINT windsock[5];
 
   TCHAR lbuffer[50];
 
@@ -204,7 +204,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
 	transform.Apply(windsock, 4);
     Surface.SelectObject(LK_HOLLOW_BRUSH);
     Surface.SelectObject(LKPen_Black_N1);
-    Surface.Polygon(windsock,4);
+    Surface.Polygon(windsock, 4);
 
 	//Draw red sock
 	windsock[0].x = 25;
@@ -226,7 +226,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
     transform.Apply(windsock, 5);
     Surface.SelectObject(LKBrush_Red);
     Surface.SelectObject(LKPen_Black_N1);
-    Surface.Polygon(windsock,5);
+    Surface.Polygon(windsock, 5);
 
 	//Draw white stripe 1
 	windsock[0].x = 22;
@@ -248,7 +248,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
     transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
-    Surface.Polygon(windsock,5);
+    Surface.Polygon(windsock, 5);
 
 	//Draw white stripe 2
 	windsock[0].x = 19;
@@ -270,7 +270,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
     transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
-    Surface.Polygon(windsock,5);
+    Surface.Polygon(windsock, 5);
   }
 
   Surface.SelectObject(oldfont);

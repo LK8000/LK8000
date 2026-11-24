@@ -216,7 +216,7 @@ void MapWindow::DrawHSI(LKSurface& Surface, const RECT& rc, bool& usingQFU, bool
         Surface.SelectObject(!INVERTCOLORS ? LKPen_Black_N1 : LKPen_White_N1);
         Surface.SelectObject(!INVERTCOLORS ? LKBrush_Black : LKBrush_White);
     }
-    Surface.Polygon(hdgMark,4);
+    Surface.Polygon(hdgMark);
 
     //Print the current track indication
     TCHAR Buffer[LKSIZEBUFFERVALUE];
@@ -337,7 +337,7 @@ void MapWindow::DrawHSI(LKSurface& Surface, const RECT& rc, bool& usingQFU, bool
                         Surface.SelectObject(LKPen_Black_N1);
                         Surface.SelectObject(LKBrush_Black);
                     }
-                    Surface.Polygon(triangle,4);
+                    Surface.Polygon(triangle);
 
                     //Put the labels on glide slope scale
                     Surface.SelectObject(LK8PanelSmallFont);
@@ -465,7 +465,7 @@ void MapWindow::DrawHSI(LKSurface& Surface, const RECT& rc, bool& usingQFU, bool
             Surface.SelectObject(INVERTCOLORS ? LKPen_White_N1 : LKPen_Black_N1);
             Surface.SelectObject(INVERTCOLORS ? LKBrush_White : LKBrush_Black);
         }
-        Surface.Polygon(triangle,4);
+        Surface.Polygon(triangle);
 
         //This is the opposite side of the course direction arrow
         up.x=centerX-innerradiusXsin;
@@ -579,7 +579,7 @@ void MapWindow::DrawHSI(LKSurface& Surface, const RECT& rc, bool& usingQFU, bool
             LKBrush BrushViola(colorBrush);
             const auto OldPen = Surface.SelectObject(PenViola);
             const auto OldBrush = Surface.SelectObject(BrushViola);
-            Surface.Polygon(triangle,4);
+            Surface.Polygon(triangle);
             Surface.SelectObject(OldPen);
             Surface.SelectObject(OldBrush);
 
@@ -753,7 +753,7 @@ void MapWindow::DrawHSI(LKSurface& Surface, const RECT& rc, bool& usingQFU, bool
             Surface.SelectObject(LKPen_Black_N1);
             Surface.SelectObject(LKBrush_Black);
         }
-        Surface.Polygon(triangle,4);
+        Surface.Polygon(triangle);
     }
 
     Surface.SelectObject(hbOld);

@@ -286,11 +286,11 @@ void MapWindow::DrawCompassRose(LKSurface& Surface, const RECT& rc, double direc
 	Needle[2].y = 0;
 	Needle[3] = Needle[0];
 
-  PolygonTransform transform(Center, direction);
-  transform.Apply(Needle);
+	PolygonTransform transform(Center, direction);
+	transform.Apply(Needle);
 	const auto oldPen = Surface.SelectObject(LKPen_Red_N1);
 	const auto oldBrush = Surface.SelectObject(LKBrush_Red);
-	Surface.Polygon(Needle  ,4 );
+	Surface.Polygon(Needle);
 
 
 	Needle[0].x = 0 ;
@@ -303,8 +303,8 @@ void MapWindow::DrawCompassRose(LKSurface& Surface, const RECT& rc, double direc
 
 	Surface.SelectObject(LKBrush_Blue);
 	Surface.SelectObject(LKPen_Blue_N1);
-  transform.Apply(Needle);
-  Surface.Polygon(Needle  ,4 );
+	transform.Apply(Needle);
+	Surface.Polygon(Needle);
 
     Surface.SelectObject(oldPen);
     Surface.SelectObject(oldBrush);
@@ -483,7 +483,7 @@ void MapWindow::DrawAHRS(LKSurface& Surface, const RECT& rc) {
 
   Surface.SelectObject(hpHorizonGround);
   Surface.SelectObject(hbHorizonGround);
-  Surface.Polygon(earth_poly.data(), earth_poly.size());
+  Surface.Polygon(earth_poly);
   Surface.SelectObject(oldpen);
   Surface.SelectObject(oldbrush);
 

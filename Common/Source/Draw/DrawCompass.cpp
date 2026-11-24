@@ -34,14 +34,14 @@ void MapWindow::DrawCompass(LKSurface& Surface, const RECT& rc, const double ang
     const auto hpOld = Surface.SelectObject(LKPen_Black_N0);
     const auto hbOld = Surface.SelectObject(CompassBrush);
 
-    Surface.Polygon(ArrowL,std::size(ArrowL));
+    Surface.Polygon(ArrowL);
 
     LKBrush CompassShaddowBrush;
     CompassShaddowBrush.Create(RGB_GREY.MixColors(OverColorRef, 0.6));
 
     Surface.SelectObject(CompassShaddowBrush);
 
-    Surface.Polygon(ArrowR,std::size(ArrowL));
+    Surface.Polygon(ArrowR);
 
     Surface.SelectObject(hbOld);
     Surface.SelectObject(hpOld);

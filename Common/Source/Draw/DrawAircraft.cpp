@@ -82,10 +82,10 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_WHITE_PEN);
          Surface.SelectObject(hbPAircraftSolid);
 
-         Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+         Surface.Polygon(AircraftOuter);
 
          Surface.SelectObject(hbPAircraftSolidBg);
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
          break;
       }
@@ -111,10 +111,10 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_NULL_PEN);
 
          Surface.SelectObject(IsDithered() ? LKBrush_Grey : LK_BLACK_BRUSH);
-         Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+         Surface.Polygon(AircraftOuter);
 
          Surface.SelectObject(IsDithered() ? LK_BLACK_BRUSH : LK_WHITE_BRUSH);
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
          break;
       }
@@ -142,10 +142,10 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_NULL_PEN);
 
          Surface.SelectObject(IsDithered() ? LKBrush_Grey : LK_BLACK_BRUSH);
-         Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+         Surface.Polygon(AircraftOuter);
 
          Surface.SelectObject(IsDithered() ? LK_BLACK_BRUSH : LK_WHITE_BRUSH);
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
          break;
       }
@@ -165,7 +165,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_WHITE_PEN);
          Surface.SelectObject(LK_BLACK_BRUSH);
 
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
          break;
       }
@@ -185,7 +185,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_WHITE_PEN);
          Surface.SelectObject(LK_BLACK_BRUSH);
 
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
          break;
       }
@@ -211,12 +211,12 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
 
          Surface.SelectObject(IsDithered() ? LKBrush_Grey : LK_BLACK_BRUSH);
          transform.Apply(AircraftOuter);
-         Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+         Surface.Polygon(AircraftOuter);
 
 
          Surface.SelectObject(IsDithered() ? LK_BLACK_BRUSH : LK_WHITE_BRUSH);
          transform.Apply(AircraftInner);
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
 
          break;
@@ -238,11 +238,11 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_NULL_PEN);
          Surface.SelectObject(IsDithered() ? LKBrush_Grey : LK_BLACK_BRUSH);
          transform.Apply(AircraftOuter);
-         Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+         Surface.Polygon(AircraftOuter);
 
          Surface.SelectObject(IsDithered() ? LK_BLACK_BRUSH : LKBrush_Yellow);
          transform.Apply(AircraftInner);
-         Surface.Polygon(AircraftInner, std::size(AircraftInner));
+         Surface.Polygon(AircraftInner);
 
          break;
       }
@@ -261,7 +261,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
        transform.Apply(AircraftOuter);
        Surface.SelectObject(LK_NULL_PEN);
        Surface.SelectObject(LK_BLACK_BRUSH);
-       Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+       Surface.Polygon(AircraftOuter);
        break;
      }
        //
@@ -277,7 +277,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
        transform.Apply(AircraftOuter);
        Surface.SelectObject(LK_NULL_PEN);
        Surface.SelectObject(LK_BLACK_BRUSH);
-       Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
+       Surface.Polygon(AircraftOuter);
        break;
      }
 

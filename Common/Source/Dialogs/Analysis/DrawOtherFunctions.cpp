@@ -203,7 +203,7 @@ void Statistics::DrawFilledLineGraph(LKSurface& Surface, const RECT& rc,
   line[lsdata->sum_n+1].y = rc.bottom-BORDER_Y;
   line[lsdata->sum_n+2] = line[0];
 
-  Surface.Polygon(line.data(), line.size());
+  Surface.Polygon(line);
 }
 
 

@@ -129,31 +129,31 @@ void RenderPlaneSideview(LKSurface& Surface, double fDist, double fAltitude,doub
   if((brg < 180))
   {
     Surface.SelectObject(RedBrush);
-    Surface.Polygon(AircraftWingL ,7 );
+    Surface.Polygon(AircraftWingL);
 
     Surface.SelectObject(LKBrush_White);
-    Surface.Polygon(AircraftSide  ,8 );
+    Surface.Polygon(AircraftSide);
 
     Surface.SelectObject(GreenBrush);
-    Surface.Polygon(AircraftWingR ,7 );
+    Surface.Polygon(AircraftWingR);
 
     Surface.SelectObject(oldBrush);
   }
   else
   {
     Surface.SelectObject(GreenBrush);
-    Surface.Polygon(AircraftWingR ,7 );
+    Surface.Polygon(AircraftWingR);
 
     Surface.SelectObject(LKBrush_White);
-    Surface.Polygon(AircraftSide  ,8 );
+    Surface.Polygon(AircraftSide);
 
     Surface.SelectObject(RedBrush);
-    Surface.Polygon(AircraftWingL ,7 );
+    Surface.Polygon(AircraftWingL);
 
     Surface.SelectObject(oldBrush);
   }
   if((brg < 90)|| (brg > 270)) {
-    Surface.Polygon(AircraftTail  ,5 );
+    Surface.Polygon(AircraftTail);
   }
 
   Surface.SelectObject(oldPen);

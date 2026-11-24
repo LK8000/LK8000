@@ -41,7 +41,7 @@ void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
 
     transform.Apply(Arrow);
 
-    Surface.Polygon(Arrow,7);
+    Surface.Polygon(Arrow);
 
   } else
   if (Appearance.BestCruiseTrack == ctBestCruiseTrackAltA){
@@ -49,7 +49,7 @@ void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
     POINT Arrow[] = { {-1,-40}, {-1,-62}, {-6,-62}, {0,-70}, {6,-62}, {1,-62}, {1,-40}, {-1,-40}};
 
     transform.Apply(Arrow);
-    Surface.Polygon(Arrow, (sizeof(Arrow)/sizeof(Arrow[0])));
+    Surface.Polygon(Arrow);
   }
 
   Surface.SelectObject(hpOld);

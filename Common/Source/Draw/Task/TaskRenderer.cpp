@@ -26,7 +26,7 @@ void TaskRenderer::Draw(LKSurface& Surface, const RECT &rc, bool bFill) const {
             Canvas& canvas = Surface;
             canvas.DrawTriangleFan(_ScreenPoints.data(), _ScreenPoints.size());
 #else
-            Surface.Polygon(_ScreenPoints.data(), _ScreenPoints.size(), rc);
+            Surface.Polygon(_ScreenPoints, rc);
 #endif
         }
     } else {

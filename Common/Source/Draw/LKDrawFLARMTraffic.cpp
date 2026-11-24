@@ -214,7 +214,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
         break;
       default:
         auto Arrow =
-            std::to_array<POINT>({{-4, 5}, {0, -6}, {4, 5}, {0, 2}, {-4, 5}});
+            std::to_array<RasterPoint>({{-4, 5}, {0, -6}, {4, 5}, {0, 2}, {-4, 5}});
         for (auto& p : Arrow) {
           p.x *= 1.7;
           p.y *= 1.7;

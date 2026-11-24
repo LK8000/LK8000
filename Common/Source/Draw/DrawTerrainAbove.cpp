@@ -48,7 +48,7 @@ _doit:
   TempSurface.Rectangle(rc.left,rc.top,rc.right,rc.bottom);
   TempSurface.SelectObject(LK_WHITE_PEN);
   TempSurface.SelectObject(LKBrush_White);
-  TempSurface.Polygon(Groundline.data(),Groundline.size());
+  TempSurface.Polygon(Groundline);
 
   // need to do this to prevent drawing of colored outline
   TempSurface.SelectObject(LK_WHITE_PEN);

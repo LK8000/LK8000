@@ -67,12 +67,12 @@ void MapWindow::DrawWindAtAircraft2(LKSurface& Surface, const POINT& Orig, const
   const auto hpOld = Surface.SelectObject( LKPen_Black_N1);
 
   const auto hbOld = Surface.SelectObject(ArrowBrush);
-  Surface.Polygon(ArrowL,std::size(ArrowL));
+  Surface.Polygon(ArrowL);
 
   LKBrush ArrowOutlineBrush; ArrowOutlineBrush.Create(GetOutlineColor(OverColorRef));
   Surface.SelectObject(ArrowOutlineBrush);
 
-  Surface.Polygon(ArrowR, std::size(ArrowR));
+  Surface.Polygon(ArrowR);
 
   Surface.SelectObject(hbOld);
   Surface.SelectObject(hpOld);

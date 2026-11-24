@@ -40,14 +40,14 @@ else
   oldBPen  = Surface.SelectObject(LK_BLACK_PEN);
   oldBrush = Surface.SelectObject(LKBrush_Black);
 }
-Surface.Polygon(Telescope,17);
+Surface.Polygon(Telescope);
 
 if (!bBlack)
   Surface.SelectObject(LK_BLACK_PEN));
 else
   Surface.SelectObject(LK_WHITE_PEN));
 
-Surface.Polygon(Telescope,17);
+Surface.Polygon(Telescope);
 
 Surface.SelectObject(oldBrush);
 Surface.SelectObject(oldBPen);

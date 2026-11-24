@@ -254,7 +254,7 @@ void LKSurface::DrawBitmap(const int x, const int y, const int cx, const int cy,
     DrawBitmap(x, y, cx, cy, Bitmap, Bitmap.GetWidth(), Bitmap.GetHeight());
 }
 
-void LKSurface::Polygon(const POINT *apt, int cpt) {
+void LKSurface::Polygon(const POINT *apt, size_t cpt) {
     if (cpt < 3) {
         return; // ignore empty polygon
     }
@@ -268,7 +268,7 @@ void LKSurface::Polygon(const POINT *apt, int cpt) {
 #endif    
 }
 
-void LKSurface::Polygon(const RasterPoint *apt, int cpt, const RECT& ClipRect) {
+void LKSurface::Polygon(const POINT *apt, size_t cpt, const RECT& ClipRect) {
     if(cpt < 3) {
         return;
     }

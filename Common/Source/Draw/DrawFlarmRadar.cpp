@@ -483,19 +483,19 @@ void RenderFlarmPlaneSideview(LKSurface& Surface, const RECT& rc,double fDist, d
 
   if((brg < 180))
   {
-    Surface.Polygon(AircraftWingL ,7 );
-    Surface.Polygon(AircraftSide  ,8 );
-    Surface.Polygon(AircraftWingR ,7 );
+    Surface.Polygon(AircraftWingL);
+    Surface.Polygon(AircraftSide);
+    Surface.Polygon(AircraftWingR);
   }
   else
   {
-    Surface.Polygon(AircraftWingR ,7 );
-    Surface.Polygon(AircraftSide  ,8 );
-    Surface.Polygon(AircraftWingL ,7 );
-    Surface.Polygon(AircraftWing  ,13);
+    Surface.Polygon(AircraftWingR);
+    Surface.Polygon(AircraftSide);
+    Surface.Polygon(AircraftWingL);
+    Surface.Polygon(AircraftWing);
   }
   if((brg < 90)|| (brg > 270)) {
-    Surface.Polygon(AircraftTail  ,5 );
+    Surface.Polygon(AircraftTail);
   }
   Surface.SelectObject(oldPen);
 } //else !asp_heading_task
@@ -1047,9 +1047,9 @@ if(SPLITSCREEN_FACTOR >0)
 	        bCenter = true;
 		    Surface.SelectObject(hDrawBrush);
 		    Surface.SelectObject(hDrawPen);
-        PolygonTransform transform(POINT(x_middle, y_middle), RADAR_TURN + Planebrg);
+		    PolygonTransform transform(POINT(x_middle, y_middle), RADAR_TURN + Planebrg);
   			transform.Apply(AircraftTop);
-		    Surface.Polygon(AircraftTop,NUMAIRCRAFTPTS);
+		    Surface.Polygon(AircraftTop);
 	      }
 	    }
 	    /*************************************************************************
@@ -1077,7 +1077,7 @@ if(SPLITSCREEN_FACTOR >0)
       
 			PolygonTransform transform(POINT(x, y), AngleLimit360( asFLARMPos[i].fFlarmBearing ));
 			transform.Apply(Triangle);
-			Surface.Polygon(Triangle,5);
+			Surface.Polygon(Triangle);
 
 		    /*************************************************************************
 		     * draw label
@@ -1118,7 +1118,7 @@ if(SPLITSCREEN_FACTOR >0)
       Surface.SelectObject(hDrawPen);
       PolygonTransform transform(POINT(x_middle, y_middle), RADAR_TURN+Planebrg);
       transform.Apply(AircraftTop);
-      Surface.Polygon(AircraftTop,NUMAIRCRAFTPTS);
+      Surface.Polygon(AircraftTop);
     }
   }
 
@@ -1473,7 +1473,7 @@ void DrawFlarmPictoTriangle(LKSurface& Surface, const RECT& rc, double Bearing) 
 
   PolygonTransform transform(POINT(x, y), Bearing);
   transform.Apply(Triangle);
-  Surface.Polygon(Triangle, std::size(Triangle));
+  Surface.Polygon(Triangle);
 }
 
 } // namespace

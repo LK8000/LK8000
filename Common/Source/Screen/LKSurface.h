@@ -17,6 +17,7 @@
 #endif
 
 #include <vector>
+#include <span>
 
 #include "LKColor.h"
 #include "LKPen.h"
@@ -152,14 +153,25 @@ public:
         DrawBitmap(rect.GetOrigin(), rect.GetSize(), Bitmap);
     }
 
-    void Polygon(const RasterPoint *apt, int cpt, const RECT& ClipRect);
-    void Polygon(const POINT *apt, int cpt);
+    void Polygon(const POINT *apt, size_t cpt, const RECT& ClipRect);
+    void Polygon(const POINT* apt, size_t cpt);
 
-
-    template<typename Tarray>
-    void Polygon(const Tarray& array) {
-        Polygon(array.data(), array.size());
+    void Polygon(std::span<const RasterPoint> pts, const RECT& clipRect) {
+        Polygon(pts.data(), pts.size(), clipRect);
     }
+
+    void Polygon(std::span<const RasterPoint> pts) {
+        Polygon(pts.data(), pts.size());
+    }
+
+#ifdef _WIN32
+    void Polygon(std::span<const POINT> pts, const RECT& clipRect) {
+        Polygon(pts.data(), pts.size(), clipRect);
+    }
+    void Polygon(std::span<const POINT> pts) {
+        Polygon(pts.data(), pts.size());
+    }
+#endif
 
     void FillTriangle(const FloatPoint& p1, const FloatPoint& p2, const FloatPoint& p3);
 

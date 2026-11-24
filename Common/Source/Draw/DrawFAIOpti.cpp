@@ -81,7 +81,7 @@ void FAI_Sector::AnalysisDrawFAISector (LKSurface& Surface, const RECT& rc, cons
       FAISector_polyline.push_back(ToScreen(pt));
     }
     FAISector_polyline.push_back(FAISector_polyline.front());
-    Surface.Polygon(FAISector_polyline.data(), FAISector_polyline.size());
+    Surface.Polygon(FAISector_polyline);
   }
 
   if(!m_FAIShape2.empty()) {
@@ -91,7 +91,7 @@ void FAI_Sector::AnalysisDrawFAISector (LKSurface& Surface, const RECT& rc, cons
       FAISector_polyline.push_back(ToScreen(pt));
     }
 	FAISector_polyline.push_back(FAISector_polyline.front());
-    Surface.Polygon(FAISector_polyline.data(), FAISector_polyline.size());
+    Surface.Polygon(FAISector_polyline);
   }
   
   Surface.SelectObject(hpOldPen);
@@ -177,7 +177,7 @@ Surface.SetBackgroundTransparent();
 	#endif
 
 	#ifdef FILL_FAI_SECTORS
-		 Surface.Polygon(FAISector_polyline.data(), FAISector_polyline.size(), rc);
+		 Surface.Polygon(FAISector_polyline, rc);
 	#else
 		 Surface.Polyline(FAISector_polyline.data(), FAISector_polyline.size(), rc);
 	#endif
@@ -202,7 +202,7 @@ Surface.SetBackgroundTransparent();
 		StartupStore(_T("FAI Sector draw 2nd section with %u points  %s"), FAISector_polyline.size(), NEWLINE);
 	#endif
 	#ifdef FILL_FAI_SECTORS
-		 Surface.Polygon(FAISector_polyline.data(), FAISector_polyline.size(), rc);
+		 Surface.Polygon(FAISector_polyline, rc);
 	#else
 		 Surface.Polyline(FAISector_polyline.data(), FAISector_polyline.size(), rc);
 	#endif

@@ -260,7 +260,7 @@ void MapWindow::DrawRunway(LKSurface& Surface, const WAYPOINT* wp, const RECT& r
   PolygonTransform transform(Center, angle);
   transform.Apply(Runway);
 
-  Surface.Polygon(Runway ,5 );
+  Surface.Polygon(Runway);
 
   if (!picto) {
     if (!IsDithered()) {

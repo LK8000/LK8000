@@ -94,7 +94,7 @@ void DrawTaskPicto(int tp_index, const task::line_data& data, LKSurface& Surface
     for (auto& pt : track) {
       protateshift(pt, LineBrg, center_x, center_y);
     }
-    Surface.Polygon(track.data(), track.size());
+    Surface.Polygon(track);
   }
 }
 
@@ -412,7 +412,7 @@ void MapWindow::DrawTask(LKSurface& Surface, const RECT& rc, const ScreenProject
 
           Surface.SelectObject(ArrowBrush);
           Surface.SelectObject(ArrowPen);
-          Surface.Polygon(Arrow, std::size(Arrow), rc);
+          Surface.Polygon(Arrow, rc);
         }
       }
     }

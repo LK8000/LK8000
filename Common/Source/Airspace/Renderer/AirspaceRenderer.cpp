@@ -101,7 +101,7 @@ void AirspaceRenderer::FillPolygon(LKSurface& Surface, BrushReference brush) con
 
   auto old = Surface.SelectObject(brush);
 #ifdef USE_GDI
-  Surface.Polygon(_screenpoints_clipped.data(), _screenpoints_clipped.size());
+  Surface.Polygon(_screenpoints_clipped);
 #else
 #ifdef USE_GLSL
   OpenGL::solid_shader->Use();
