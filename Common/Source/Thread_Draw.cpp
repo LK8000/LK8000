@@ -96,9 +96,6 @@ void MapWindow::Initialize() {
 	LKLoadFixedBitmaps();
 	LKLoadProfileBitmaps();
 
-	// This will reset the function for the new ScreenScale
-	PolygonRotateShift((POINT*)NULL,0,0,0,DisplayAngle+1);
-
 	// These should be better checked. first_run is forcing also cache update for topo.
 	ForceRenderMap=true;
 	first_run=true;

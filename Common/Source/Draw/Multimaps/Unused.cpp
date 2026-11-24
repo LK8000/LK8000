@@ -24,8 +24,9 @@ void DrawTelescope(HDC hdc, double fAngle, int x, int y)
 
 
 bool bBlack = true;
-DrawWindRoseDirection( hdc, AngleLimit360( fAngle ),  x,  y + NIBLSCALE(18));
-PolygonRotateShift(Telescope, 17, x, y, AngleLimit360( fAngle  ));
+DrawWindRoseDirection(hdc, AngleLimit360(fAngle), x, y + NIBLSCALE(18));
+PolygonTransform transform(x, y, fAngle);
+transform.Apply(Telescope);
 
 LKPen	oldBPen ;
 LKBrush oldBrush ;

@@ -14,6 +14,7 @@
 #include "ScreenGeometry.h"
 #include "Draw/ScreenProjection.h"
 #include "Asset.hpp"
+#include "Library/PolygonTransform.h"
 
 /**
  * @brief Draw Runway on map
@@ -252,11 +253,13 @@ void MapWindow::DrawRunway(LKSurface& Surface, const WAYPOINT* wp, const RECT& r
     }
   }
 
-  if(picto) {
-     threadsafePolygonRotateShift(Runway, 5,  Center.x, Center.y,  wp->RunwayDir);
-  } else {
-     PolygonRotateShift(Runway, 5,  Center.x, Center.y,  wp->RunwayDir- (int)MapWindow::GetDisplayAngle());
+  double angle = wp->RunwayDir;
+  if (!picto) {
+    angle -= MapWindow::GetDisplayAngle();
   }
+  PolygonTransform transform(Center, angle);
+  transform.Apply(Runway);
+
   Surface.Polygon(Runway ,5 );
 
   if (!picto) {

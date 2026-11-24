@@ -9,6 +9,7 @@
 #include "externs.h"
 #include "LKObjects.h"
 #include "ScreenGeometry.h"
+#include "Library/PolygonTransform.h"
 
 void MapWindow::DrawCompass(LKSurface& Surface, const RECT& rc, const double angle) {
 
@@ -20,9 +21,11 @@ void MapWindow::DrawCompass(LKSurface& Surface, const RECT& rc, const double ang
         rc.top + NIBLSCALE(11)
     };
 
+    PolygonTransform transform(Start, -angle);
+
     // North arrow
-    PolygonRotateShift(ArrowL, std::size(ArrowL), Start.x, Start.y, -angle);
-    PolygonRotateShift(ArrowR, std::size(ArrowR), Start.x, Start.y, -angle);
+    transform.Apply(ArrowL);
+    transform.Apply(ArrowR);
 
 
     LKBrush CompassBrush;

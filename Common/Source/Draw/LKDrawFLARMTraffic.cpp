@@ -19,6 +19,7 @@
 #include <cstdint>
 #include "Util/tstring.hpp"
 #include <ranges>
+#include "Library/PolygonTransform.h"
 
 extern const LKBrush* variobrush[NO_VARIO_COLORS];
 
@@ -218,8 +219,8 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
           p.x *= 1.7;
           p.y *= 1.7;
         }
-        PolygonRotateShift(Arrow.data(), Arrow.size(), sc.x, sc.y,
-                           traffic.TrackBearing - DisplayAngle);
+        PolygonTransform transform(sc, traffic.TrackBearing - DisplayAngle);
+        transform.Apply(Arrow);
         Surface.Polygon(Arrow);
         break;
     }

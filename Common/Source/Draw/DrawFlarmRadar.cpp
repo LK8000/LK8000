@@ -26,6 +26,7 @@
 #include "Asset.hpp"
 #include "Dialogs/dlgMultiSelectList.h"
 #include <algorithm>
+#include "Library/PolygonTransform.h"
 
 extern POINT startScreen;
 
@@ -470,11 +471,13 @@ void RenderFlarmPlaneSideview(LKSurface& Surface, const RECT& rc,double fDist, d
   Start.y =  MapWindow::HeightToY(fAltitude,  psDia);
 
   const auto oldPen = Surface.SelectObject(LKPen_Grey_N0);
-  PolygonRotateShift(AircraftWing, 13,  Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftSide, 8,   Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftTail, 5,   Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftWingL, 7,   Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftWingR, 7,   Start.x, Start.y,  0);
+  PolygonTransform transform(Start, 0);
+
+  transform.Apply(AircraftWing);
+  transform.Apply(AircraftSide);
+  transform.Apply(AircraftTail);
+  transform.Apply(AircraftWingL);
+  transform.Apply(AircraftWingR);
 
 
 
@@ -1044,7 +1047,8 @@ if(SPLITSCREEN_FACTOR >0)
 	        bCenter = true;
 		    Surface.SelectObject(hDrawBrush);
 		    Surface.SelectObject(hDrawPen);
-			PolygonRotateShift(AircraftTop, NUMAIRCRAFTPTS, x_middle, y_middle,RADAR_TURN+Planebrg);
+        PolygonTransform transform(POINT(x_middle, y_middle), RADAR_TURN + Planebrg);
+  			transform.Apply(AircraftTop);
 		    Surface.Polygon(AircraftTop,NUMAIRCRAFTPTS);
 	      }
 	    }
@@ -1070,7 +1074,9 @@ if(SPLITSCREEN_FACTOR >0)
 			break;
 		  default:
 			POINT Triangle[5] = {Arrow[0],Arrow[1],Arrow[2],Arrow[3],Arrow[4]};
-			PolygonRotateShift(Triangle, 5, x, y, AngleLimit360( asFLARMPos[i].fFlarmBearing ));
+      
+			PolygonTransform transform(POINT(x, y), AngleLimit360( asFLARMPos[i].fFlarmBearing ));
+			transform.Apply(Triangle);
 			Surface.Polygon(Triangle,5);
 
 		    /*************************************************************************
@@ -1110,7 +1116,8 @@ if(SPLITSCREEN_FACTOR >0)
     {
       Surface.SelectObject(hDrawBrush);
       Surface.SelectObject(hDrawPen);
-      PolygonRotateShift(AircraftTop, NUMAIRCRAFTPTS, x_middle, y_middle,RADAR_TURN+Planebrg);
+      PolygonTransform transform(POINT(x_middle, y_middle), RADAR_TURN+Planebrg);
+      transform.Apply(AircraftTop);
       Surface.Polygon(AircraftTop,NUMAIRCRAFTPTS);
     }
   }
@@ -1464,7 +1471,8 @@ void DrawFlarmPictoTriangle(LKSurface& Surface, const RECT& rc, double Bearing) 
     { static_cast<T>(-4.0 * zoomfact),  static_cast<T>(5.0 * zoomfact) }
   };
 
-  threadsafePolygonRotateShift(Triangle, std::size(Triangle), x, y, Bearing);
+  PolygonTransform transform(POINT(x, y), Bearing);
+  transform.Apply(Triangle);
   Surface.Polygon(Triangle, std::size(Triangle));
 }
 

@@ -9,6 +9,7 @@
 #include "externs.h"
 #include "LKObjects.h"
 #include "ScreenGeometry.h"
+#include "Library/PolygonTransform.h"
 
 void MapWindow::DrawWindAtAircraft2(LKSurface& Surface, const POINT& Orig, const RECT& rc) {
   TCHAR sTmp[12];
@@ -20,25 +21,14 @@ void MapWindow::DrawWindAtAircraft2(LKSurface& Surface, const POINT& Orig, const
   int wmag = iround(4.0*DerivedDrawInfo.WindSpeed);
   double angle = AngleLimit360(DerivedDrawInfo.WindBearing-DisplayAngle);
 
-  POINT ArrowL[] = { 
-      {0,-20}, 
-      {0,-20-wmag}, {6,-26-wmag}, 
-      {0,-20}
-  };
-  POINT ArrowR[] = { 
-      {0,-20}, 
-      {-6,-26-wmag}, {0,-20-wmag},
-      {0,-20}
-  };  
-  PolygonRotateShift(ArrowL, std::size(ArrowL), Orig.x, Orig.y, angle);
-  PolygonRotateShift(ArrowR, std::size(ArrowR), Orig.x, Orig.y, angle);
+  POINT ArrowL[] = {{0, -20}, {0, -20 - wmag}, {6, -26 - wmag}, {0, -20}};
+  POINT ArrowR[] = {{0, -20}, {-6, -26 - wmag}, {0, -20 - wmag}, {0, -20}};
+  POINT Tail[] = {{0, -20 - wmag}, {0, -26 - min(20, wmag) * 3}};
 
-  POINT Tail[] = {
-      {0,-20-wmag}, 
-      {0,-26-min(20,wmag)*3}
-  };
-
-  PolygonRotateShift(Tail, std::size(Tail), Orig.x, Orig.y, angle);
+  PolygonTransform transform(Orig, angle);
+  transform.Apply(ArrowL);
+  transform.Apply(ArrowR);
+  transform.Apply(Tail);
   
   // optionally draw dashed line for wind arrow
 #ifdef NO_DASH_LINE

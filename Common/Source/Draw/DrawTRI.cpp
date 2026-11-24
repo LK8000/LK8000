@@ -15,6 +15,7 @@
 #include "Screen/BrushReference.h"
 #include "Asset.hpp"
 #include "utils/printf.h"
+#include "Library/PolygonTransform.h"
 
 
 #ifndef LKCOMPETITION
@@ -285,7 +286,8 @@ void MapWindow::DrawCompassRose(LKSurface& Surface, const RECT& rc, double direc
 	Needle[2].y = 0;
 	Needle[3] = Needle[0];
 
-	PolygonRotateShift(Needle, 4,  Center.x-1, Center.y, (direction));
+  PolygonTransform transform(Center, direction);
+  transform.Apply(Needle);
 	const auto oldPen = Surface.SelectObject(LKPen_Red_N1);
 	const auto oldBrush = Surface.SelectObject(LKBrush_Red);
 	Surface.Polygon(Needle  ,4 );
@@ -301,8 +303,8 @@ void MapWindow::DrawCompassRose(LKSurface& Surface, const RECT& rc, double direc
 
 	Surface.SelectObject(LKBrush_Blue);
 	Surface.SelectObject(LKPen_Blue_N1);
-	PolygonRotateShift(Needle, 4, Center.x, Center.y,  (direction));
-	Surface.Polygon(Needle  ,4 );
+  transform.Apply(Needle);
+  Surface.Polygon(Needle  ,4 );
 
     Surface.SelectObject(oldPen);
     Surface.SelectObject(oldBrush);

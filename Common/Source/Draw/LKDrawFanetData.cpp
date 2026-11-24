@@ -12,6 +12,7 @@
 #include "Bitmaps.h"
 #include "DoInits.h"
 #include "ScreenProjection.h"
+#include "Library/PolygonTransform.h"
 
 void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEATHER* pWeather)
 {
@@ -40,7 +41,9 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
 		windsock[q].y  = (windsock[q].y * zoomfact);
 	}
 
-    PolygonRotateShift(windsock, 4, x, y, AngleLimit360(pWeather->windDir + 180));
+    PolygonTransform transform(POINT(x, y), AngleLimit360(pWeather->windDir + 180));
+
+    transform.Apply(windsock, 4);
     Surface.SelectObject(LK_HOLLOW_BRUSH);
     Surface.SelectObject(LKPen_Black_N1);
     Surface.Polygon(windsock,4);
@@ -62,7 +65,7 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
 		windsock[q].y  = (windsock[q].y * zoomfact);
 	}
 
-    PolygonRotateShift(windsock, 5, x, y, AngleLimit360(pWeather->windDir + 180));
+    transform.Apply(windsock, 5);
     Surface.SelectObject(LKBrush_Red);
     Surface.SelectObject(LKPen_Black_N1);
     Surface.Polygon(windsock,5);
@@ -84,7 +87,7 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
 		windsock[q].y  = (windsock[q].y * zoomfact);
 	}
 
-    PolygonRotateShift(windsock, 5, x, y, AngleLimit360(pWeather->windDir + 180));
+    transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
     Surface.Polygon(windsock,5);
@@ -106,7 +109,7 @@ void MapWindow::DrawWeatherStPicto(LKSurface& Surface, const RECT& rc, FANET_WEA
 		windsock[q].y  = (windsock[q].y * zoomfact);
 	}
 
-    PolygonRotateShift(windsock, 5, x, y, AngleLimit360(pWeather->windDir + 180));
+    transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
     Surface.Polygon(windsock,5);
@@ -197,8 +200,8 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
 		windsock[q].x  = (windsock[q].x * 0.17);
 		windsock[q].y  = (windsock[q].y * 0.17);
 	}
-
-    PolygonRotateShift(windsock, 4, sc.x, sc.y, DrawInfo.FANET_Weather[i].windDir + 180 - DisplayAngle);
+	PolygonTransform transform(sc, DrawInfo.FANET_Weather[i].windDir + 180 - DisplayAngle);
+	transform.Apply(windsock, 4);
     Surface.SelectObject(LK_HOLLOW_BRUSH);
     Surface.SelectObject(LKPen_Black_N1);
     Surface.Polygon(windsock,4);
@@ -220,7 +223,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
 		windsock[q].y  = (windsock[q].y * 0.17);
 	}
 
-    PolygonRotateShift(windsock, 5, sc.x, sc.y, DrawInfo.FANET_Weather[i].windDir + 180 - DisplayAngle);
+    transform.Apply(windsock, 5);
     Surface.SelectObject(LKBrush_Red);
     Surface.SelectObject(LKPen_Black_N1);
     Surface.Polygon(windsock,5);
@@ -242,7 +245,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
 		windsock[q].y  = (windsock[q].y * 0.17);
 	}
 
-    PolygonRotateShift(windsock, 5, sc.x, sc.y, DrawInfo.FANET_Weather[i].windDir + 180 - DisplayAngle);
+    transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
     Surface.Polygon(windsock,5);
@@ -264,7 +267,7 @@ void MapWindow::LKDrawFanetData(LKSurface& Surface, const RECT& rc, const Screen
 		windsock[q].y  = (windsock[q].y * 0.17);
 	}
 
-    PolygonRotateShift(windsock, 5, sc.x, sc.y, DrawInfo.FANET_Weather[i].windDir + 180 - DisplayAngle);
+    transform.Apply(windsock, 5);
     Surface.SelectObject(LK_WHITE_BRUSH);
     Surface.SelectObject(LKPen_White_N1);
     Surface.Polygon(windsock,5);

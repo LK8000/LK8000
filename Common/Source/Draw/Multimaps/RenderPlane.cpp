@@ -10,7 +10,7 @@
 #include "Sideview.h"
 #include "LKObjects.h"
 #include "Asset.hpp"
-
+#include "Library/PolygonTransform.h"
 
 // draw aircraft
 void RenderPlaneSideview(LKSurface& Surface, double fDist, double fAltitude,double brg, DiagrammStruct* psDia )
@@ -111,11 +111,12 @@ void RenderPlaneSideview(LKSurface& Surface, double fDist, double fAltitude,doub
   const auto oldPen = Surface.SelectObject(LK_BLACK_PEN);
   const auto oldBrush = Surface.SelectObject(LKBrush_White);
 
-  PolygonRotateShift(AircraftWing, 13,  Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftSide, 8,   Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftTail, 5,   Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftWingL, 7,   Start.x, Start.y,  0);
-  PolygonRotateShift(AircraftWingR, 7,   Start.x, Start.y,  0);
+  PolygonTransform transform(Start, 0);
+  transform.Apply(AircraftWing);
+  transform.Apply(AircraftSide);
+  transform.Apply(AircraftTail);
+  transform.Apply(AircraftWingL);
+  transform.Apply(AircraftWingR);
 
   LKColor green = RGB_GREEN;
   LKColor red = RGB_RED;

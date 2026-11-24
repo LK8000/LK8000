@@ -10,6 +10,7 @@
 #include "LKObjects.h"
 #include "Multimap.h"
 #include "Asset.hpp"
+#include "Library/PolygonTransform.h"
 
 //
 // List follows enums in dlgConfiguration. 
@@ -28,6 +29,8 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
 
    const double angle = DisplayAircraftAngle + (DerivedDrawInfo.Heading - DrawInfo.TrackBearing);
    unsigned short aicon=0;
+
+   PolygonTransform transform(Orig, angle);
 
    //
    // If we are using default shape, pick up the right one for mode type
@@ -73,8 +76,8 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
             hbPAircraftSolidBg = (IsDithered() ? LK_BLACK_BRUSH : LKBrush_Blue);
          }
 
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
-         PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
+         transform.Apply(AircraftOuter);
 
          Surface.SelectObject(LK_WHITE_PEN);
          Surface.SelectObject(hbPAircraftSolid);
@@ -102,8 +105,8 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
             { -16, 3 }, { -16, 0 }, { -8, -1 }, { -2, -1 }, { -2, -3 }, { -1, -6 }, { 2, -6 }
             };
 
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
-         PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
+         transform.Apply(AircraftOuter);
 
          Surface.SelectObject(LK_NULL_PEN);
 
@@ -133,8 +136,8 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
             { 1, -5 }
             };
 
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
-         PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
+         transform.Apply(AircraftOuter);
 
          Surface.SelectObject(LK_NULL_PEN);
 
@@ -157,7 +160,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
             { 11, 2 }, { 5, 3 }, { -5, 3 }
             };
 
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
 
          Surface.SelectObject(LK_WHITE_PEN);
          Surface.SelectObject(LK_BLACK_BRUSH);
@@ -177,7 +180,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
             { -1, -3 }, { 1, -3 }
             };
 
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
 
          Surface.SelectObject(LK_WHITE_PEN);
          Surface.SelectObject(LK_BLACK_BRUSH);
@@ -207,12 +210,12 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
          Surface.SelectObject(LK_NULL_PEN);
 
          Surface.SelectObject(IsDithered() ? LKBrush_Grey : LK_BLACK_BRUSH);
-         PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftOuter);
          Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
 
 
          Surface.SelectObject(IsDithered() ? LK_BLACK_BRUSH : LK_WHITE_BRUSH);
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
          Surface.Polygon(AircraftInner, std::size(AircraftInner));
 
 
@@ -234,11 +237,11 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
 
          Surface.SelectObject(LK_NULL_PEN);
          Surface.SelectObject(IsDithered() ? LKBrush_Grey : LK_BLACK_BRUSH);
-         PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftOuter);
          Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
 
          Surface.SelectObject(IsDithered() ? LK_BLACK_BRUSH : LKBrush_Yellow);
-         PolygonRotateShift(AircraftInner, std::size(AircraftInner), Orig.x, Orig.y, angle);
+         transform.Apply(AircraftInner);
          Surface.Polygon(AircraftInner, std::size(AircraftInner));
 
          break;
@@ -255,7 +258,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
            { 2, -6 }
        };
 
-       PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+       transform.Apply(AircraftOuter);
        Surface.SelectObject(LK_NULL_PEN);
        Surface.SelectObject(LK_BLACK_BRUSH);
        Surface.Polygon(AircraftOuter, std::size(AircraftOuter));
@@ -271,7 +274,7 @@ void MapWindow::DrawAircraft(LKSurface& Surface, const POINT& Orig) {
            { 2, 12 }, { 6, 12 }, { 6, 15 }, { -5, 15 }, { -5, 12 }, { -1, 12 }, { -1, 7 }, { -2, 3 },
            { -16, 3 }, { -16, 0 }, { -8, -1 }, { -2, -1 }, { -2, -3 }, { -1, -6 }, { 2, -6 }
        };
-       PolygonRotateShift(AircraftOuter, std::size(AircraftOuter), Orig.x, Orig.y, angle);
+       transform.Apply(AircraftOuter);
        Surface.SelectObject(LK_NULL_PEN);
        Surface.SelectObject(LK_BLACK_BRUSH);
        Surface.Polygon(AircraftOuter, std::size(AircraftOuter));

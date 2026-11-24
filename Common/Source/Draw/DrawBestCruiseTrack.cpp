@@ -8,7 +8,7 @@
 
 #include "externs.h"
 #include "LKObjects.h"
-
+#include "Library/PolygonTransform.h"
 
 void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
 {
@@ -27,6 +27,8 @@ void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
   const auto hpOld = Surface.SelectObject(LKPen_Blue_N1);
   const auto hbOld = Surface.SelectObject(LKBrush_Blue);
 
+  PolygonTransform transform(Orig, DerivedDrawInfo.BestCruiseTrack-DisplayAngle);
+
   if (Appearance.BestCruiseTrack == ctBestCruiseTrackDefault){
 
     int dy = (long)(70); 
@@ -37,8 +39,7 @@ void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
     Arrow[4].y -= dy;
     Arrow[5].y -= dy;
 
-    PolygonRotateShift(Arrow, 7, Orig.x, Orig.y, 
-                       DerivedDrawInfo.BestCruiseTrack-DisplayAngle);
+    transform.Apply(Arrow);
 
     Surface.Polygon(Arrow,7);
 
@@ -47,9 +48,7 @@ void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
 
     POINT Arrow[] = { {-1,-40}, {-1,-62}, {-6,-62}, {0,-70}, {6,-62}, {1,-62}, {1,-40}, {-1,-40}};
 
-    PolygonRotateShift(Arrow, sizeof(Arrow)/sizeof(Arrow[0]),
-                       Orig.x, Orig.y, 
-                       DerivedDrawInfo.BestCruiseTrack-DisplayAngle);
+    transform.Apply(Arrow);
     Surface.Polygon(Arrow, (sizeof(Arrow)/sizeof(Arrow[0])));
   }
 

@@ -24,6 +24,7 @@ $Id$
 #include "LKObjects.h"
 #include "DrawFAIOpti.h"
 #include "../Calc/Task/task_zone.h"
+#include "Library/PolygonTransform.h"
 
 extern LKColor taskcolor;
 
@@ -406,7 +407,8 @@ void MapWindow::DrawTask(LKSurface& Surface, const RECT& rc, const ScreenProject
           const double angle = atan2(Vect.y, Vect.x) * RAD_TO_DEG;
 
           ScreenClosestPoint(Pt1, Pt2, Orig_Aircraft, &p_p, NIBLSCALE(25));
-          PolygonRotateShift(Arrow, std::size(Arrow), p_p.x, p_p.y, angle);
+          PolygonTransform transform(p_p, angle);
+          transform.Apply(Arrow);
 
           Surface.SelectObject(ArrowBrush);
           Surface.SelectObject(ArrowPen);

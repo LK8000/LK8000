@@ -56,54 +56,6 @@ void protateshift(POINT &pin, const double &angle, const int &xs, const int &ys)
     pin.y = (y*cost + x*sint + 512 + (ys*1024))/1024;
 }
 
-
-//
-// This function must be reinitialised on resolution change
-// THIS FUNCTION IS NOT THREAD SAFE AND CANNOT BE USED OUTSIDE DRAW THREAD
-//
-void PolygonRotateShift(POINT* poly, const int n, const int xs, const int ys, const double angle) {
-  static double lastangle = -1;
-  static int cost=1024, sint=0;
-
-  if(angle != lastangle) {
-    lastangle = angle;
-    cost = IBLSCALE(ifastcosine(angle));
-    sint = IBLSCALE(ifastsine(angle));
-  }
-  const int xxs = xs*1024+512;
-  const int yys = ys*1024+512;
-  POINT *p = poly;
-  const POINT *pe = poly+n;
-
-  while (p<pe) {
-    int x= p->x;
-    int y= p->y;
-    p->x = (x*cost - y*sint + xxs)/1024;
-    p->y = (y*cost + x*sint + yys)/1024;
-    p++;
-  }
-}
-
-void threadsafePolygonRotateShift(POINT* poly, const int n, const int xs, const int ys, const double angle) {
-
-  const int cost = IBLSCALE(ifastcosine(angle));
-  const int sint = IBLSCALE(ifastsine(angle));
-
-  const int xxs = xs*1024+512;
-  const int yys = ys*1024+512;
-  POINT *p = poly;
-  const POINT *pe = poly+n;
-
-  while (p<pe) {
-    int x= p->x;
-    int y= p->y;
-    p->x = (x*cost - y*sint + xxs)/1024;
-    p->y = (y*cost + x*sint + yys)/1024;
-    p++;
-  }
-}
-
-
 void irotatescale(int &xin, int &yin, const double &angle,
                   const double &scale, double &x, double &y)
 {
