@@ -479,6 +479,8 @@ add_library( LK8000 SHARED
 
     Common/Source/Draw/BottomBar/BottomBar.cpp
 
+    Common/Source/Draw/Traffic/Common.cpp
+
     Common/Source/Calc/AddSnailPoint.cpp
     Common/Source/Calc/AltitudeRequired.cpp
     Common/Source/Calc/Atmosphere.cpp

@@ -55,7 +55,7 @@ struct FLARM_TRACE {
     double fLat;
     double fLon;
     double fAlt;
-    int iColorIdx;
+    double Vario;
 };
 
 struct NMEA_INFO;

@@ -103,13 +103,7 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 				LKASSERT(pGPS->FLARMTRACE_iLastPtr>=0 && pGPS->FLARMTRACE_iLastPtr<MAX_FLARM_TRACES);
 				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLat = pGPS->FLARM_Traffic[i].Latitude;
 				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLon = pGPS->FLARM_Traffic[i].Longitude;
-
-				double Vario = pGPS->FLARM_Traffic[i].Average30s;
-				int iColorIdx = (int)(2*Vario  -0.5)+NO_VARIO_COLORS/2;
-				iColorIdx = max( iColorIdx, 0);
-				iColorIdx = min( iColorIdx, NO_VARIO_COLORS-1);
-
-				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].iColorIdx = iColorIdx;
+				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].Vario = pGPS->FLARM_Traffic[i].Average30s;
 				pGPS->FLARMTRACE_iLastPtr++;
 
 				if(pGPS->FLARMTRACE_iLastPtr >= MAX_FLARM_TRACES) {
@@ -121,7 +115,6 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 	} // for all traffic
 
 #ifdef OWN_FLARM_TRACES
-	double Vario=0 ;
 
 	if(iTraceSpaceCnt == 0) {
 
@@ -129,19 +122,16 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLat = pGPS->Latitude;
 		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLon = pGPS->Longitude;
 
+		double Vario=0 ;
 		if (pGPS->NettoVario.available()) {
 			Vario = pGPS->NettoVario.value();
-		} else if(pGPS->VarioAvailable) {
+		} else if(pGPS->Vario.available()) {
 			Vario = pGPS->Vario.value();
 		} else {
 			Vario =  CALCULATED_INFO.Vario;
 		}
 
-		int iColorIdx = (int)(2*Vario  -0.5)+NO_VARIO_COLORS/2;
-		iColorIdx = max( iColorIdx, 0);
-		iColorIdx = min( iColorIdx, NO_VARIO_COLORS-1);
-
-		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].iColorIdx = iColorIdx;
+		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].Vario = Vario;
 		pGPS->FLARMTRACE_iLastPtr++;
 
 		if(pGPS->FLARMTRACE_iLastPtr >= MAX_FLARM_TRACES) {

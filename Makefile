@@ -953,6 +953,7 @@ DRAW	:=\
 	$(DRW)/Task/TaskRendererStartSector.cpp \
 	$(DRW)/Task/TaskRendererSGPStart.cpp \
 	$(DRW)/Task/TaskRendererMgr.cpp \
+	$(DRW)/Traffic/Common.cpp \
 
 CALC	:=\
 	$(CLC)/AddSnailPoint.cpp 		\

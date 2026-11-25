@@ -26,7 +26,10 @@
 #include "Asset.hpp"
 #include "Dialogs/dlgMultiSelectList.h"
 #include <algorithm>
+#include <array>
 #include "Library/PolygonTransform.h"
+#include "Traffic/Common.h"
+
 
 extern POINT startScreen;
 
@@ -62,29 +65,14 @@ using std::max;
 static int nEntrys=0;
 
 
-typedef struct
-{
+struct sFlarmPositions {
 	double fx;
 	double fy;
 	double fAlt;
 	double fFlarmBearing;
-	int iColorIdx;
-	TCHAR szGliderType[FLARMID_SIZE_NAME+1];
-} sFlarmPositions;
-static sFlarmPositions asFLARMPos[FLARM_MAX_TRAFFIC+1];
-
-
-const LKBrush * variobrush[NO_VARIO_COLORS] = {
-		  &LKBrush_Vario_neg4,
-		  &LKBrush_Vario_neg3,
-		  &LKBrush_Vario_neg2,
-		  &LKBrush_Vario_neg1,
-		  &LKBrush_Vario_0   ,
-		  &LKBrush_Vario_pos1,
-		  &LKBrush_Vario_pos2,
-		  &LKBrush_Vario_pos3,
-		  &LKBrush_Vario_pos4
+	size_t BrushIdx;
 };
+static sFlarmPositions asFLARMPos[FLARM_MAX_TRAFFIC+1];
 
 template<size_t size>
 static void FormatTicText(TCHAR (&text)[size], const double val, const double step) {
@@ -515,7 +503,6 @@ auto iCircleSize    = IBLSCALE<PixelScalar>(4);
 auto iRectangleSize = IBLSCALE<PixelScalar>(4);
 
 static short tscaler=0;
-static POINT Arrow[5];
 static RECT PositionTopView[FLARM_MAX_TRAFFIC];
 static RECT PositionSideView[FLARM_MAX_TRAFFIC];
 #ifdef OWNPOS
@@ -753,22 +740,6 @@ DiagrammStruct sDia;
   fMaxHeight = GPSalt;
   fMinHeight = GPSalt;
 
-	Arrow[0].x = -4;
-	Arrow[0].y = 5;
-	Arrow[1].x = 0;
-	Arrow[1].y = -6;
-	Arrow[2].x = 4;
-	Arrow[2].y = 5;
-	Arrow[3].x = 0;
-	Arrow[3].y = 2;
-	Arrow[4].x = -4;
-	Arrow[4].y = 5;
-		for (int q=0; q < 5; q++)
-		{
-			Arrow[q].x  = (long) ((double)Arrow[q].x * 1.7);
-			Arrow[q].y  = (long) ((double)Arrow[q].y * 1.7);
-		}
-
   if (DoInit(MDI_FLARMRADAR)) {
 
 	  fScaleFact =5.0;
@@ -961,25 +932,7 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
 		asFLARMPos[i].fx = fFlarmDist * sin(fDistBearing*DEG_TO_RAD);
 		asFLARMPos[i].fy = fFlarmDist * cos(fDistBearing*DEG_TO_RAD);
 		asFLARMPos[i].fAlt = fFlarmAlt;
-		asFLARMPos[i].iColorIdx = (int)(2*LKTraffic[i].Average30s    -0.5)+NO_VARIO_COLORS/2;
-		asFLARMPos[i].iColorIdx = max( asFLARMPos[i].iColorIdx, 0);
-		asFLARMPos[i].iColorIdx = min( asFLARMPos[i].iColorIdx, NO_VARIO_COLORS-1);
-
-
-		lk::strcpy(asFLARMPos[i].szGliderType,_T(""));
-
-		const FlarmId* flarmId = LookupFlarmId(LKTraffic[i].RadioId);
-		if(flarmId!= NULL) {
-		  LK_tcsncpy(asFLARMPos[i].szGliderType,flarmId->type,FLARMID_SIZE_NAME);
-		}
-
-		int iCnt= FLARMID_SIZE_NAME;
-
-	        for ( (iCnt = FLARMID_SIZE_NAME);iCnt>0 ; iCnt--)
-	        {
-	            if(asFLARMPos[i].szGliderType[iCnt] ==_T(' '))
-		          asFLARMPos[i].szGliderType[iCnt]= 0;
-	        }
+		asFLARMPos[i].BrushIdx = Flarm::BrushIdx(LKTraffic[i]);
 
 		LKASSERT(nEntrys>=0 && nEntrys<FLARM_MAX_TRAFFIC);
 		aiSortArray[nEntrys++] = i;
@@ -1055,11 +1008,7 @@ if(SPLITSCREEN_FACTOR >0)
 	    /*************************************************************************
 	     * calculate climb color
 	     *************************************************************************/
-	    double fInteg30 = LKTraffic[i].Average30s;
-	    int iVarioIdx = (int)(2*fInteg30-0.5)+NO_VARIO_COLORS/2;
-	    if(iVarioIdx < 0) iVarioIdx =0;
-	    if(iVarioIdx >= NO_VARIO_COLORS) iVarioIdx =NO_VARIO_COLORS-1;
-	    Surface.SelectObject(*variobrush[iVarioIdx]);
+	    Surface.SelectObject(Flarm::Brush(LKTraffic[i]));
 	    Surface.SelectObject(hDrawPen);
 
 	    /*************************************************************************
@@ -1073,16 +1022,13 @@ if(SPLITSCREEN_FACTOR >0)
 			Surface.DrawCircle(x, y, iCircleSize, rct, true );
 			break;
 		  default:
-			POINT Triangle[5] = {Arrow[0],Arrow[1],Arrow[2],Arrow[3],Arrow[4]};
-      
-			PolygonTransform transform(POINT(x, y), AngleLimit360( asFLARMPos[i].fFlarmBearing ));
-			transform.Apply(Triangle);
-			Surface.Polygon(Triangle);
+            Flarm::Arrow(Surface, {x, y}, 1.7,
+                         AngleLimit360(asFLARMPos[i].fFlarmBearing));
 
 		    /*************************************************************************
 		     * draw label
 		     *************************************************************************/
-		   lk::snprintf(lbuffer,_T("%3.1f"),Units::ToVerticalSpeed(LKTraffic[i].Average30s));
+		    Flarm::Label(lbuffer, LKTraffic[i]);
 
 		    Surface.SetBackgroundTransparent();
 		    if (_tcslen(lbuffer)>0) {
@@ -1232,8 +1178,7 @@ if(bSideview)
 	  /*************************************************************************
 	   * get the climb color
 	   *************************************************************************/
-	  LKASSERT(asFLARMPos[i].iColorIdx>=0 && asFLARMPos[i].iColorIdx<NO_VARIO_COLORS);
-	  Surface.SelectObject(*variobrush[asFLARMPos[i].iColorIdx]);
+    Surface.SelectObject(Flarm::Brush(asFLARMPos[i].BrushIdx));
 	  Surface.SelectObject(hDrawPen);
 	  /*************************************************************************
 	   * draw side view
@@ -1249,17 +1194,15 @@ if(bSideview)
 			RenderFlarmPlaneSideview(Surface,   rc, fx,  fFlarmAlt, asFLARMPos[i].fFlarmBearing , &sDia , fPlaneSize/*1.0 - cos(fDistBearing*DEG_TO_RAD)/4*/);
 			break;
 	  }
-	  lk::strcpy(lbuffer,_T(""));
-	  if (LKTraffic[i].Cn[0]!=_T('?')) { // 100322
-	    lk::snprintf(lbuffer,_T("%s: %s"),asFLARMPos[i].szGliderType,LKTraffic[i].Cn);
-	  }
+    
+	  Flarm::Label(lbuffer, LKTraffic[i]);
 
-
-	  SIZE tsize;
 	  Surface.SetBackgroundTransparent();
-	  Surface.GetTextSize(lbuffer, &tsize);
-	  if (_tcslen(lbuffer)>0)
-		TextInBox(Surface, &rc, lbuffer, x+tscaler,  hy+tsize.cy/4, &displaymode, false);
+	  if (_tcslen(lbuffer)>0) {
+  	  SIZE tsize;
+  	  Surface.GetTextSize(lbuffer, &tsize);
+      TextInBox(Surface, &rc, lbuffer, x + tscaler, hy + tsize.cy / 4, &displaymode, false);
+    }
 	  /*********************************************
 	   * draw lines to target if target selected
 	   */
@@ -1391,13 +1334,12 @@ iStep = 1;
 	  Pnt.y  = HeightToY  (fFlarmDist * cos(fDistBearing*DEG_TO_RAD), pDia);
 
       if(PtInRect(&pDia->rc, Pnt)) {
-        if((bTrace == IM_POS_TRACE_ONLY) && (DrawInfo.FLARM_RingBuf[iIdx].iColorIdx <(NO_VARIO_COLORS/2)))
+        if((bTrace == IM_POS_TRACE_ONLY) && (DrawInfo.FLARM_RingBuf[iIdx].Vario <= 0))
           ; // do nothing (skip drawing if neg vario)!!
         else
         {
-          LKASSERT(DrawInfo.FLARM_RingBuf[iIdx].iColorIdx>=0 && DrawInfo.FLARM_RingBuf[iIdx].iColorIdx<NO_VARIO_COLORS);
 
-          const LKBrush* pBrush = variobrush[DrawInfo.FLARM_RingBuf[iIdx].iColorIdx];
+          const LKBrush& Brush = Flarm::Brush(DrawInfo.FLARM_RingBuf[iIdx]);
 
           const PixelRect rcDot = {
               Pnt.x-iTraceDotSize,
@@ -1406,7 +1348,7 @@ iStep = 1;
               Pnt.y+iTraceDotSize
           };
 
-          Surface.FillRect(&rcDot, *pBrush);
+          Surface.FillRect(&rcDot, Brush);
           iCnt++;
         }
 	  }
@@ -1462,31 +1404,14 @@ void DrawFlarmPictoTriangle(LKSurface& Surface, const RECT& rc, double Bearing) 
   int y = rc.top + cy / 2;
 
   double zoomfact = cy / NIBLSCALE<double>(18);
-  using T = decltype(POINT::x);
-  POINT Triangle[] = {
-    { static_cast<T>(-4.0 * zoomfact),  static_cast<T>(5.0 * zoomfact) },
-    { static_cast<T>(0.0 * zoomfact),  static_cast<T>(-6.0 * zoomfact) },
-    { static_cast<T>(4.0 * zoomfact),  static_cast<T>(5.0 * zoomfact) },
-    { static_cast<T>(0.0 * zoomfact),  static_cast<T>(2.0 * zoomfact) },
-    { static_cast<T>(-4.0 * zoomfact),  static_cast<T>(5.0 * zoomfact) }
-  };
-
-  PolygonTransform transform(POINT(x, y), Bearing);
-  transform.Apply(Triangle);
-  Surface.Polygon(Triangle);
+  Flarm::Arrow(Surface, {x, y}, zoomfact, Bearing);
 }
 
 } // namespace
 
 void MapWindow::DrawFlarmPicto(LKSurface& Surface, const PixelRect& rc, FLARM_TRAFFIC* pTraf) {
 
-  double fInteg30 = pTraf->Average30s;
-  int iVarioIdx = (int)(2 * fInteg30 - 0.5) + NO_VARIO_COLORS / 2;
-  if (iVarioIdx < 0)
-    iVarioIdx = 0;
-  if (iVarioIdx >= NO_VARIO_COLORS)
-    iVarioIdx = NO_VARIO_COLORS - 1;
-  const auto oldb = Surface.SelectObject(*variobrush[iVarioIdx]);
+  const auto oldb = Surface.SelectObject(Flarm::Brush(*pTraf));
 
   if (pTraf->Speed <= 0) {
     DrawFlarmPictoCircle(Surface, rc);

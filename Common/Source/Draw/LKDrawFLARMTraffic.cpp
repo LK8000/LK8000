@@ -20,33 +20,7 @@
 #include "Util/tstring.hpp"
 #include <ranges>
 #include "Library/PolygonTransform.h"
-
-extern const LKBrush* variobrush[NO_VARIO_COLORS];
-
-namespace {
-
-bool ValidCn(tstring_view Cn) {
-  return !Cn.empty() && Cn[0] != _T('?');
-}
-
-bool ValidName(tstring_view Name) {
-  return !Name.empty() && Name[0] != _T('?') && Name[0] != _T(' ');
-}
-
-template <size_t size>
-void FlarmLabel(TCHAR (&buffer)[size], const FLARM_TRAFFIC& item) {
-  if (ValidCn(item.Cn)) {  // 100322
-    lk::strcpy(buffer, item.Cn);
-  }
-  else if (ValidName(item.Name)) {
-    lk::strcpy(buffer, item.Name);
-  }
-  else {
-    lk::strcpy(buffer, _T(""));
-  }
-}
-
-}  // namespace
+#include "Traffic/Common.h"
 
 // This is painting traffic icons on the screen.
 void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const ScreenProjection& _Proj, const POINT& Orig_Aircraft) {
@@ -155,7 +129,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
       continue;
     }
 
-    FlarmLabel(lbuffer, traffic);
+    Flarm::Label(lbuffer, traffic);
     displaymode.Border = 1;
 
     if (_tcslen(lbuffer) > 0) {
@@ -180,13 +154,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
     }
 
     const POINT& sc = nearby.point;
-    FlarmLabel(lbuffer, traffic);
-    if (traffic.Average30s >= 0.1) {
-      size_t len = _tcslen(lbuffer);
-      lk::snprintf(lbuffer + len, std::size(lbuffer) - len, _T("%s%.1f"),
-                   ((len > 0) ? _T(":") : _T("")),
-                   Units::ToVerticalSpeed(traffic.Average30s));
-    }
+    Flarm::Label(lbuffer, traffic);
 
     displaymode.Border = 1;
 
@@ -198,11 +166,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
     /*************************************************************************
      * calculate climb color
      *************************************************************************/
-
-    int iVarioIdx = static_cast<int>(std::floor(2 * traffic.Average30s)) +
-                    std::size(variobrush) / 2;
-    iVarioIdx = std::clamp<int>(iVarioIdx, 0, std::size(variobrush) - 1);
-    Surface.SelectObject(*variobrush[iVarioIdx]);
+    Surface.SelectObject(Flarm::Brush(traffic));
 
     switch (traffic.Status) {  // 100321
       case LKT_GHOST:
@@ -213,15 +177,8 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
         Surface.DrawCircle(sc.x, sc.y, iCircleSize, PixelRect(rc), true);
         break;
       default:
-        auto Arrow =
-            std::to_array<RasterPoint>({{-4, 5}, {0, -6}, {4, 5}, {0, 2}, {-4, 5}});
-        for (auto& p : Arrow) {
-          p.x *= 1.7;
-          p.y *= 1.7;
-        }
-        PolygonTransform transform(sc, traffic.TrackBearing - DisplayAngle);
-        transform.Apply(Arrow);
-        Surface.Polygon(Arrow);
+        Flarm::Arrow(Surface, sc, 1.7,
+                     AngleLimit360(traffic.TrackBearing - DisplayAngle));
         break;
     }
 

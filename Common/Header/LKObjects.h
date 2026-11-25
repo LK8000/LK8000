@@ -21,6 +21,9 @@
 
 #endif
 
+class LKBrush;
+class LKPen;
+
 // Reusable objects for LK
 #define LKBrush_White LK_WHITE_BRUSH
 #define LKBrush_Black LK_BLACK_BRUSH
