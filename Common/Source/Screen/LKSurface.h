@@ -320,6 +320,32 @@ private:
     void DrawBitmapInternal(int x, int y, int cx, int cy, const LKBitmap& Bitmap, int cxSrc, int cySrc, bool Copy);
 };
 
+/**
+ * ScopeSelectObject is a RAII helper class that selects object
+ * into an LKSurface for the duration of the object's lifetime.
+ * When the ScopeSelectObject is destroyed, it restores the previous
+ * object.
+ */
+template<typename T>
+class ScopeSelectObject final{
+public:
+    ScopeSelectObject(LKSurface& surface, T Object)
+        : m_surface(surface), m_old(surface.SelectObject(Object)) {}
+
+    ~ScopeSelectObject() {
+        m_surface.SelectObject(m_old);
+    }
+
+private:
+    LKSurface& m_surface;
+    T m_old;
+};
+
+ScopeSelectObject(LKSurface& surface, const LKPen& Object) -> ScopeSelectObject<PenReference>;
+ScopeSelectObject(LKSurface& surface, const LKBrush& Object) -> ScopeSelectObject<BrushReference>;
+ScopeSelectObject(LKSurface& surface, const LKFont& Object) -> ScopeSelectObject<FontReference>;
+
+
 #ifndef USE_GDI
 #include "Screen/Canvas.hpp"
 #endif
