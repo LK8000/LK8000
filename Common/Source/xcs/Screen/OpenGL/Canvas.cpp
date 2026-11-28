@@ -95,44 +95,70 @@ Canvas::DrawFilledRectangle(int left, int top, int right, int bottom,
 }
 
 void
-Canvas::OutlineRectangleGL(int left, int top, int right, int bottom)
-{
-    const GLexact penWidth = std::max(1U,pen.GetWidth());
-    
-    if(penWidth <= 1) {
-        // use line loop only for line with = 1, otherwise few pixel are missing on each corner.
-        const ExactRasterPoint vertices[] = {
-            RasterPoint{left, top},
-            RasterPoint{right-1, top},
-            RasterPoint{right-1, bottom-1},
-            RasterPoint{left, bottom-1},
-        };
+Canvas::OutlineRectangleGL(int left, int top, int right, int bottom) {
+  // Get the current pen width, ensuring minimum of 1 pixel
+  const unsigned penWidth = std::max(1U, pen.GetWidth());
 
-        const ScopeVertexPointer vp(vertices);
-        glDrawArrays(GL_LINE_LOOP, 0, std::size(vertices));
-    } else {
+  if (penWidth <= 1) {
+    // For thin lines (1 pixel), use GL_LINE_LOOP to draw the rectangle outline.
+    // This renders a simple line loop connecting the four corners, which works
+    // well for single-pixel lines. Using triangle strips for 1-pixel lines
+    // would result in missing pixels at the corners.
+    const ExactRasterPoint vertices[] = {
+        RasterPoint{left, top},
+        RasterPoint{right - 1, top},
+        RasterPoint{right - 1, bottom - 1},
+        RasterPoint{left, bottom - 1},
+    };
 
-#if defined(HAVE_GLES) && !defined(HAVE_GLES2)
-        glLineWidthx(1 << 16);
-#else
-        glLineWidth(1);
-#endif
-        const ExactRasterPoint vertices[] = {
-            RasterPoint{left, top},
-            RasterPoint{left + penWidth, top + penWidth},
-            RasterPoint{right, top},
-            RasterPoint{right - penWidth, top + penWidth},
-            RasterPoint{right, bottom},
-            RasterPoint{right- penWidth, bottom - penWidth},
-            RasterPoint{left, bottom},
-            RasterPoint{left + penWidth, bottom - penWidth},
-            RasterPoint{left, top},
-            RasterPoint{left + penWidth, top + penWidth}
-        };
+    const ScopeVertexPointer vp(vertices);
+    glDrawArrays(GL_LINE_LOOP, 0, std::size(vertices));
+  }
+  else {
+    // For thicker lines, use GL_TRIANGLE_STRIP to draw the rectangle outline
+    // as a series of connected triangles. This creates a filled border with
+    // the specified pen width by defining vertices along the inner and outer
+    // edges of the rectangle perimeter.
 
-        const ScopeVertexPointer vp(vertices);
-        glDrawArrays(GL_TRIANGLE_STRIP, 0, std::size(vertices));        
+    // distributes extra pixel of even pen widths to the top-left
+    const int halfLow = penWidth / 2;
+    const int halfHigh = penWidth - halfLow;
+
+    const PixelScalar outL = (left - halfLow);
+    const PixelScalar outT = (top - halfLow);
+    const PixelScalar outR = (right + halfHigh - 1);
+    const PixelScalar outB = (bottom + halfHigh - 1);
+
+    const PixelScalar inL = (left + halfHigh);
+    const PixelScalar inT = (top + halfHigh);
+    const PixelScalar inR = (right - halfLow - 1);
+    const PixelScalar inB = (bottom - halfLow - 1);
+
+    if (inL >= inR || inT >= inB) {
+      // If the inner rectangle is degenerate (non-existent), draw a solid
+      // rectangle instead.
+      const RasterPoint vertices[] = {
+          {outL, outT}, {outR, outT},
+          {outL, outB}, {outR, outB}
+      };
+
+      const ScopeVertexPointer vp(vertices);
+      glDrawArrays(GL_TRIANGLE_STRIP, 0, std::size(vertices));
     }
+    else {
+      // Draw the rectangle outline as a triangle strip for thicker lines.
+      const RasterPoint vertices[] = {
+          {outL, outT}, {inL, inT},   
+          {outR, outT}, {inR, inT},
+          {outR, outB}, {inR, inB},
+          {outL, outB}, {inL, inB},
+          {outL, outT}, {inL, inT}
+      };
+
+      const ScopeVertexPointer vp(vertices);
+      glDrawArrays(GL_TRIANGLE_STRIP, 0, std::size(vertices));
+    }
+  }
 }
 
 void
