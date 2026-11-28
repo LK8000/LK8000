@@ -223,9 +223,13 @@ public:
 
     int DrawArc(long x, long y, int radius, const RECT& rc, double start, double end);
 
-
     void FillRect(const RECT *lprc, BrushReference Brush);
+
     void Rectangle(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect);
+
+    void Rectangle(const RECT& rc) {
+        Rectangle(rc.left, rc.top, rc.right, rc.bottom);
+    }
 
     void DrawPushButton(const RECT& rc, bool bPushed);
 
