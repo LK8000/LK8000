@@ -17,6 +17,7 @@
 #include "Sound/Sound.h"
 #include "LoadSplash.h"
 #include "Asset.hpp"
+#include "Screen/InclusiveOutlineRect.h"
 
 //
 // Called by LKDrawLook8000, this is what happens when we change mapspace mode, advancing through types.
@@ -71,7 +72,9 @@ void MapWindow::DrawMapSpace(LKSurface& Surface,  const RECT& rc) {
     auto OldPen = Surface.SelectObject(BorderPen);
     auto OldBrush = Surface.SelectObject(LK_HOLLOW_BRUSH);
 
-    Surface.Rectangle(rc.left, rc.top, rc.right, rc.bottom - GetBottomBarSize());
+    PixelRect prc(rc);
+    prc.bottom = prc.bottom - GetBottomBarSize();
+    Surface.Rectangle(InclusiveOutlineRect(prc, ScreenThinSize));
 
     Surface.SelectObject(OldPen);
     Surface.SelectObject(OldBrush);
