@@ -17,6 +17,7 @@
 #include "resource.h"
 #include "Draw/LoadSplash.h"
 #include "Window/WndMain.h"
+#include "Screen/InclusiveOutlineRect.h"
 
 class dlgProgress final {
 public:
@@ -89,19 +90,18 @@ void dlgProgress::OnSplashPaint(WindowControl * Sender, LKSurface& Surface) {
 }
 
 void dlgProgress::OnProgressPaint(WindowControl * Sender, LKSurface& Surface) {
-  RECT PrintAreaR = Sender->GetClientRect();
+  PixelRect PrintAreaR(Sender->GetClientRect());
 
   const auto oldFont = Surface.SelectObject(MapWindowBoldFont);
 
   Surface.FillRect(&PrintAreaR, LKBrush_Petrol);
 
   // Create text area
-
   // we cannot use LKPen here because they are not still initialised for startup menu. no problem
   LKPen hP(PEN_SOLID,NIBLSCALE(1),RGB_GREEN);
   auto ohP = Surface.SelectObject(hP);
   const auto ohB = Surface.SelectObject(LKBrush_Petrol);
-  Surface.Rectangle(PrintAreaR.left,PrintAreaR.top,PrintAreaR.right,PrintAreaR.bottom);
+  Surface.Rectangle(InclusiveOutlineRect(PrintAreaR, NIBLSCALE(1)));
   Surface.SelectObject(ohP);
   hP.Release();
 
@@ -109,7 +109,7 @@ void dlgProgress::OnProgressPaint(WindowControl * Sender, LKSurface& Surface) {
   ohP = Surface.SelectObject(hP);
   Surface.SelectObject(LK_HOLLOW_BRUSH);
   InflateRect(&PrintAreaR, -NIBLSCALE(2), -NIBLSCALE(2));
-  Surface.Rectangle(PrintAreaR.left,PrintAreaR.top,PrintAreaR.right,PrintAreaR.bottom);
+  Surface.Rectangle(InclusiveOutlineRect(PrintAreaR, NIBLSCALE(1)));
 
   Surface.SetTextColor(RGB_WHITE);
   Surface.SetBackgroundTransparent();
