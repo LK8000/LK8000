@@ -29,6 +29,7 @@
 #include <array>
 #include "Library/PolygonTransform.h"
 #include "Traffic/Common.h"
+#include "Screen/InclusiveOutlineRect.h"
 
 
 extern POINT startScreen;
@@ -1076,7 +1077,7 @@ if(SPLITSCREEN_FACTOR >0)
   else
     Surface.SelectObject(LKBrush_Black);
   Surface.SetTextColor(rgbDrawColor);
-  Surface.Rectangle(rc.left , rc.bottom+5 ,rc.right, rc.top);
+  Surface.Rectangle(rc);
   Surface.SelectObject(LKBrush_Hollow);
   DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0, TEXT_ABOVE_LEFT, rgbGridColor, &sDia, Units::GetDistanceName());
 
@@ -1236,7 +1237,7 @@ if(bSideview)
    *****************************************/
   Surface.SelectObject(hGreenPen);
   Surface.SelectObject(LKBrush_Hollow);
-  Surface.Rectangle(rc.left,rc.top,rc.right,rc.bottom+4);
+  Surface.Rectangle(InclusiveOutlineRect(rc, ScreenThinSize));
 }
 
   const LKIcon* pBmpTemp = NULL;

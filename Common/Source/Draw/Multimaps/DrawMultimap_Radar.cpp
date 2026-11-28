@@ -6,14 +6,10 @@
    $Id$
  */
 
-#include "externs.h"
-#include "LKMapWindow.h"
-#include "LKObjects.h"
-#include "RGB.h"
-#include "DoInits.h"
+#include "MapWindow.h"
 
 void MapWindow::LKDrawMultimap_Radar(LKSurface& Surface, const RECT& rc) {
-    RECT frc = rc;
-    frc.bottom = frc.bottom - GetBottomBarSize() - NIBLSCALE(2);
-    LKDrawFlarmRadar(Surface, frc);
+  RECT frc = rc;
+  frc.bottom -= GetBottomBarSize();
+  LKDrawFlarmRadar(Surface, frc);
 }
