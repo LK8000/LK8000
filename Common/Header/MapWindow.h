@@ -253,12 +253,15 @@ typedef struct{
 }MapWaypointLabel_t;
 
 
-typedef struct
-{
+struct DiagrammStruct {
   double fXMin, fXMax;
   double fYMin, fYMax;
   RECT rc;
-} DiagrammStruct;
+
+  bool IsInside(double x, double y) const {
+    return x >= fXMin && x <= fXMax && y >= fYMin && y <= fYMax;
+  }
+};
 
 class ScreenProjection;
 

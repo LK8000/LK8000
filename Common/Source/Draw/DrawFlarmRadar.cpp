@@ -982,15 +982,7 @@ if(SPLITSCREEN_FACTOR >0)
 	  displaymode.Border = true;
 
 
-      if(fx > sTopDia.fXMin )  /* sing sight ? */
-      if(fx < sTopDia.fXMax )
-      if(fy < sTopDia.fYMax )
-	  if(fy > sTopDia.fYMin )
-	#if 0
-	// These would cause topview not to show all objects outside vertical scale
-	  if(fFlarmAlt < sDia.fYMax )
-	  if(fFlarmAlt > sDia.fYMin )
-	#endif
+    if (sTopDia.IsInside(fx, fy)) /* sing sight ? */
 	  {
 	    /***********************************************
 	     * draw center aircraft if first time above
@@ -1164,10 +1156,8 @@ if(bSideview)
 	TextInBoxMode_t displaymode = {};
 	displaymode.NoSetFont = true;
 	displaymode.Border = true;
-    if(fx > sTopDia.fXMin )  /* in sight ? */
-    if(fx < sTopDia.fXMax )
-	if(fFlarmAlt < sDia.fYMax )
-	if(fFlarmAlt > sDia.fYMin )
+
+  if (sDia.IsInside(fx, fFlarmAlt)) /* in sight ? */
 	{
 	  if(bCenter == false)
 		if(fy < 0 )
