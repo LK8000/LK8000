@@ -20,6 +20,7 @@
 #include "dlgTools.h"
 #include "dlgIGCProgress.h"
 #include "Window/WndMain.h"
+#include "Screen/InclusiveOutlineRect.h"
 
 extern void  StopIGCRead(void);
 extern void  EOS_StopIGCRead(void);
@@ -67,21 +68,15 @@ static void OnIGCProgressPaint(WndOwnerDrawFrame * Sender, LKSurface& Surface) {
 
   Surface.FillRect(&PrintAreaR, LKBrush_Petrol);
 
-  // Create text area
-
-  // we cannot use LKPen here because they are not still initialised for startup menu. no problem
-  LKPen hP(PEN_SOLID,NIBLSCALE(1),RGB_GREEN);
-  auto ohP = Surface.SelectObject(hP);
+  auto ohP = Surface.SelectObject(LKPen_Green_N1);
   const auto ohB = Surface.SelectObject(LKBrush_Petrol);
-  Surface.Rectangle(PrintAreaR.left,PrintAreaR.top,PrintAreaR.right,PrintAreaR.bottom);
+  Surface.Rectangle(InclusiveOutlineRect(PrintAreaR, NIBLSCALE(1)));
   Surface.SelectObject(ohP);
-  hP.Release();
 
-  hP.Create(PEN_SOLID,NIBLSCALE(1),RGB_BLACK);
-  ohP = Surface.SelectObject(hP);
-  Surface.SelectObject(LK_HOLLOW_BRUSH);
+  ohP = Surface.SelectObject(LKPen_Black_N1);
+  Surface.SelectObject(LKBrush_Hollow);
   InflateRect(&PrintAreaR, -NIBLSCALE(2), -NIBLSCALE(2));
-  Surface.Rectangle(PrintAreaR.left,PrintAreaR.top,PrintAreaR.right,PrintAreaR.bottom);
+  Surface.Rectangle(InclusiveOutlineRect(PrintAreaR, NIBLSCALE(1)));
 
   Surface.SetTextColor(RGB_WHITE);
   Surface.SetBackgroundTransparent();
