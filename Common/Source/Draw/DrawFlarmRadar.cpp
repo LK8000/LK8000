@@ -27,6 +27,7 @@
 #include "Dialogs/dlgMultiSelectList.h"
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include "Library/PolygonTransform.h"
 #include "Traffic/Common.h"
 #include "Screen/InclusiveOutlineRect.h"
@@ -1283,87 +1284,63 @@ Surface.SelectObject(hOldBrush);
 
 
 
-int MapWindow::DrawFlarmObjectTrace(LKSurface& Surface, double fZoom,DiagrammStruct* pDia)
-{
-double GPSlat = DrawInfo.Latitude;
-double GPSlon = DrawInfo.Longitude;
-//double GPSalt = DrawInfo.Altitude;
-double GPSbrg = DrawInfo.TrackBearing;
-//double Planebrg = 0.0;
-double fDistBearing;
-double fFlarmDist;
+void MapWindow::DrawFlarmObjectTrace(LKSurface& Surface, double fZoom, DiagrammStruct* pDia) {
+  if(fZoom  < 0.05) {
+    return;
+  }
 
-//double fAlt;
-POINT Pnt;
-int i;
-int iTo= DrawInfo.FLARMTRACE_iLastPtr;
-int iIdx = DrawInfo.FLARMTRACE_iLastPtr;
-int iCnt = 0;
-if(fZoom  < 0.05)
- return 0;
+  GeoPoint GPSpos = {
+    DrawInfo.Latitude,
+    DrawInfo.Longitude
+  };
 
-if( DrawInfo.FLARMTRACE_bBuffFull)
-{
-  iTo  = MAX_FLARM_TRACES;
-}
-if(iFlarmDirection == 2)
-{
-	//Planebrg = GPSbrg;
-	GPSbrg =0.0;
-}
+  double GPSbrg = DrawInfo.TrackBearing;
+  if (iFlarmDirection == 2) {
+    // Planebrg = GPSbrg;
+    GPSbrg = 0.0;
+  }
 
-int iStep =(int)  (fZoom *3.0 / (double)GC_TRACE_TIME_SKIP);
-if (iStep < 1)
-  iStep = 1;
-iStep = 1;
+  PeriodClock StartTime;
+  StartTime.Update();
 
-    PeriodClock StartTime;
-    StartTime.Update();
+  size_t iStep = std::clamp<size_t>((fZoom * 3.0) / GC_TRACE_TIME_SKIP, 1U, DrawInfo.FLARM_Trace.size());
 
-	for(i= 0; i < iTo; i=i+iStep)
-	{
-	  LKASSERT(iIdx>=0 && iIdx<MAX_FLARM_TRACES);
-      DistanceBearing( GPSlat, GPSlon, DrawInfo.FLARM_RingBuf[iIdx].fLat ,DrawInfo.FLARM_RingBuf[iIdx].fLon, &fFlarmDist, &fDistBearing);
+  for (size_t i = 0; i < DrawInfo.FLARM_Trace.size(); i += iStep) {
+    const auto& trace = DrawInfo.FLARM_Trace[i];
+    if ((bTrace == IM_POS_TRACE_ONLY) && (trace.Vario <= 0)) {
+      continue;  // do nothing (skip drawing if neg vario)!!
+    }
 
-	  fDistBearing = ( fDistBearing - GPSbrg + RADAR_TURN);
+    double fFlarmDist, fDistBearing;
+    GPSpos.Reverse(trace.Position, fDistBearing, fFlarmDist);
+	  fDistBearing = fDistBearing - GPSbrg + RADAR_TURN;
 
-	  Pnt.x  = DistanceToX(fFlarmDist * sin(fDistBearing*DEG_TO_RAD), pDia);
-	  Pnt.y  = HeightToY  (fFlarmDist * cos(fDistBearing*DEG_TO_RAD), pDia);
+    RasterPoint Pnt = {
+      DistanceToX(fFlarmDist * sin(fDistBearing * DEG_TO_RAD), pDia),
+      HeightToY(fFlarmDist * cos(fDistBearing * DEG_TO_RAD), pDia)
+    };
 
-      if(PtInRect(&pDia->rc, Pnt)) {
-        if((bTrace == IM_POS_TRACE_ONLY) && (DrawInfo.FLARM_RingBuf[iIdx].Vario <= 0))
-          ; // do nothing (skip drawing if neg vario)!!
-        else
-        {
+    if (!PtInRect(&pDia->rc, Pnt)) {
+      continue;
+    }
 
-          const LKBrush& Brush = Flarm::Brush(DrawInfo.FLARM_RingBuf[iIdx]);
+    const PixelRect rcDot = {
+        Pnt.x - iTraceDotSize,
+        Pnt.y - iTraceDotSize,
+        Pnt.x + iTraceDotSize,
+        Pnt.y + iTraceDotSize
+    };
+    Surface.FillRect(&rcDot, Flarm::Brush(trace));
 
-          const PixelRect rcDot = {
-              Pnt.x-iTraceDotSize,
-              Pnt.y-iTraceDotSize,
-              Pnt.x+iTraceDotSize,
-              Pnt.y+iTraceDotSize
-          };
-
-          Surface.FillRect(&rcDot, Brush);
-          iCnt++;
-        }
-	  }
-	  iIdx-=iStep ;  /* draw backward to cut the oldest trace parts in case the drawing time exceeds */
-	  if(iIdx < 0) {
-		iIdx += MAX_FLARM_TRACES;
-	  }
-      /************************************************************************
-       * check drawing timeout (350m)
-       */
+    /************************************************************************
+     * check drawing timeout (350m)
+     */
 	  if(StartTime.Check(350)) {
-        /* drawing still took less than 350ms */
-        /* fast exit on timeout               */
-        i = iTo;
-      }
-	}
-
-return iCnt;
+      /* drawing still took less than 350ms */
+      /* fast exit on timeout               */
+      return;
+    }
+  }
 }
 
 

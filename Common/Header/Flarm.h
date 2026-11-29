@@ -11,6 +11,8 @@
 
 #include <cstdint>
 #include "tchar.h"
+#include "Library/RingBuffer.h"
+#include "Geographic/GeoPoint.h"
 
 // Max number of local ids in file
 #define MAXFLARMLOCALS	50
@@ -52,10 +54,8 @@ struct FLARM_TRAFFIC {
 };
 
 struct FLARM_TRACE {
-    double fLat;
-    double fLon;
-    double fAlt;
-    double Vario;
+  GeoPoint Position;
+  double Vario;
 };
 
 struct NMEA_INFO;

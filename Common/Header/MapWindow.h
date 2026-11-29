@@ -687,7 +687,7 @@ class MapWindow {
 
 
 
-  static int DrawFlarmObjectTrace(LKSurface& Surface,double fZoom, DiagrammStruct* Dia);
+  static void DrawFlarmObjectTrace(LKSurface& Surface,double fZoom, DiagrammStruct* Dia);
 
 /**
  * DrawRunway : _Proj can be null only if Picto = true !!

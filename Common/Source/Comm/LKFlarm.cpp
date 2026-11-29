@@ -99,17 +99,10 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 			pGPS->FLARM_Traffic[i].Status = LKT_REAL; // 100325 BUGFIX missing
 
 			if(iTraceSpaceCnt == 0) {
-
-				LKASSERT(pGPS->FLARMTRACE_iLastPtr>=0 && pGPS->FLARMTRACE_iLastPtr<MAX_FLARM_TRACES);
-				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLat = pGPS->FLARM_Traffic[i].Latitude;
-				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLon = pGPS->FLARM_Traffic[i].Longitude;
-				pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].Vario = pGPS->FLARM_Traffic[i].Average30s;
-				pGPS->FLARMTRACE_iLastPtr++;
-
-				if(pGPS->FLARMTRACE_iLastPtr >= MAX_FLARM_TRACES) {
-					pGPS->FLARMTRACE_iLastPtr=0;
-					pGPS->FLARMTRACE_bBuffFull = true;
-				}
+				pGPS->FLARM_Trace.push({
+					{pGPS->FLARM_Traffic[i].Latitude, pGPS->FLARM_Traffic[i].Longitude},
+					pGPS->FLARM_Traffic[i].Average30s
+				});
 			}
 		} // ID >0
 	} // for all traffic
@@ -117,11 +110,6 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 #ifdef OWN_FLARM_TRACES
 
 	if(iTraceSpaceCnt == 0) {
-
-		LKASSERT(pGPS->FLARMTRACE_iLastPtr>=0 && pGPS->FLARMTRACE_iLastPtr<MAX_FLARM_TRACES);
-		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLat = pGPS->Latitude;
-		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].fLon = pGPS->Longitude;
-
 		double Vario=0 ;
 		if (pGPS->NettoVario.available()) {
 			Vario = pGPS->NettoVario.value();
@@ -130,14 +118,7 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 		} else {
 			Vario =  CALCULATED_INFO.Vario;
 		}
-
-		pGPS->FLARM_RingBuf[pGPS->FLARMTRACE_iLastPtr].Vario = Vario;
-		pGPS->FLARMTRACE_iLastPtr++;
-
-		if(pGPS->FLARMTRACE_iLastPtr >= MAX_FLARM_TRACES) {
-			pGPS->FLARMTRACE_iLastPtr=0;
-			pGPS->FLARMTRACE_bBuffFull = true;
-		}
+		pGPS->FLARM_Trace.push({{pGPS->Latitude, pGPS->Longitude}, Vario});
 	}
 #endif
 }
