@@ -8,14 +8,14 @@
 
 #include "externs.h"
 #include "Sideview.h"
+#include "LKObjects.h"
+#include "Screen/InclusiveOutlineRect.h"
 
 
 extern double fSplitFact;
 extern LKColor Sideview_TextColor;
 
 LKColor Sideview_TextColor = RGB_WHITE;
-using std::min;
-using std::max;
 
 int Sideview_asp_heading_task = 0;
 
@@ -91,59 +91,23 @@ void DrawWindRoseDirection(LKSurface& Surface, double fAngle, int x, int y) {
 
 void DrawSelectionFrame(LKSurface& Surface, const RECT& rc) {
     Surface.SetBackgroundTransparent();
-    RECT rci = rc;
-#define SHRINK 1
-    rci.left += 1;
-    rci.top -= 1;
-    rci.right -= 2;
-    rci.bottom -= 2;
-    int iSize = NIBLSCALE(2);
-    LKColor col = RGB_BLACK;
+    PixelRect rci(rc);
 
-    Surface.DrawLine(PEN_SOLID, iSize, (POINT) {
-        rci.left, rci.top}, (POINT) {
-        rci.left, rci.bottom
-    }, col, rci);
-
-    Surface.DrawLine(PEN_SOLID, iSize, (POINT) {
-        rci.left, rci.bottom}, (POINT) {
-        rci.right, rci.bottom
-    }, col, rci);
-
-    Surface.DrawLine(PEN_SOLID, iSize, (POINT) {
-        rci.right, rci.bottom}, (POINT) {
-        rci.right, rci.top
-    }, col, rci);
-
-    Surface.DrawLine(PEN_SOLID, iSize, (POINT) {
-        rci.right, rci.top}, (POINT) {
-        rci.left, rci.top
-    }, col, rci);
-
-    col = RGB_YELLOW;
+    ScopeSelectObject brush(Surface, LKBrush_Hollow);
 
 #ifdef NO_DASH_LINES
-    Surface.DrawLine(PEN_SOLID, NIBLSCALE(1), (POINT) {
-        rci.left, rci.top}, (POINT) {
-        rci.left, rci.bottom
-    }, col, rci);
 
-    Surface.DrawLine(PEN_SOLID, NIBLSCALE(1), (POINT) {
-        rci.left, rci.bottom}, (POINT) {
-        rci.right, rci.bottom
-    }, col, rci);
-
-    Surface.DrawLine(PEN_SOLID, NIBLSCALE(1), (POINT) {
-        rci.right, rci.bottom}, (POINT) {
-        rci.right, rci.top
-    }, col, rci);
-
-    Surface.DrawLine(PEN_SOLID, NIBLSCALE(1), (POINT) {
-        rci.right, rci.top}, (POINT) {
-        rci.left, rci.top
-    }, col, rci);
+    LKPen YellowPen(PEN_SOLID, NIBLSCALE(1), RGB_YELLOW);
+    ScopeSelectObject penYellow(Surface, YellowPen);
+    rci.Grow(-1);
+    Surface.Rectangle(InclusiveOutlineRect(rci, NIBLSCALE(1)));
 
 #else
+    ScopeSelectObject pen(Surface, LKPen_Black_N2);
+    Surface.Rectangle(rci.left + 1, rci.top + 1, rci.right - 1, rci.bottom - 1);
+
+    int iSize = NIBLSCALE(2);
+    LKColor col = RGB_YELLOW;
     Surface.DrawDashLine(iSize, (POINT) {
         rci.left, rci.top}, (POINT) {
         rci.left, rci.bottom
