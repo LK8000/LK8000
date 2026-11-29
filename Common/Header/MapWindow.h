@@ -64,18 +64,18 @@
 #define RESTRICTED	0x40
 #define WAYPOINTFLAG	0x80
 
-
-#define TEXT_NO_TEXT        0
-#define TEXT_ABOVE_LEFT     1
-#define TEXT_ABOVE_RIGHT    2
-#define TEXT_ABOVE_CENTER   3
-#define TEXT_UNDER_LEFT     4
-#define TEXT_UNDER_RIGHT    5
-#define TEXT_UNDER_CENTER   6
-#define TEXT_MIDDLE_LEFT    7
-#define TEXT_MIDDLE_RIGHT   8
-#define TEXT_MIDDLE_CENTER  9
-
+enum class TextAlign {
+	NO_TEXT,
+	ABOVE_LEFT,
+	ABOVE_RIGHT,
+	ABOVE_CENTER,
+	UNDER_LEFT,
+	UNDER_RIGHT,
+	UNDER_CENTER,
+	MIDDLE_LEFT,
+	MIDDLE_RIGHT,
+	MIDDLE_CENTER
+};
 
 // The following 3 const vectors define map scale range and levels for each unit type.
 static constexpr double ScaleListArrayMeters[SCALELISTSIZE] = {
@@ -762,11 +762,17 @@ class MapWindow {
   static void DrawFlightMode(LKSurface& Surface, const RECT& rc);
   static void DrawGPSStatus(LKSurface& Surface, const RECT& rc);
 
-  static void DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,double unit_step, double zero, int iTextAling,
-		                const LKColor& color, DiagrammStruct *psDia, const TCHAR *pLable=NULL);
-  static void DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,double unit_step, double zero, int iTextAling,
-                        const LKColor& color, DiagrammStruct *psDia,  const TCHAR *pLable=NULL);
+  static RasterPoint TextPosition(TextAlign align, const PixelSize& text_size);
 
+  static void DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,
+                        double unit_step, double zero, TextAlign iTextAlign,
+                        const LKColor& color, DiagrammStruct* psDia,
+                        const TCHAR* pLabel = nullptr);
+
+  static void DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,
+                        double unit_step, double zero, TextAlign iTextAlign,
+                        const LKColor& color, DiagrammStruct* psDia,
+                        const TCHAR* pLabel = nullptr);
 
   static void LKDrawTrail(LKSurface& Surface, const RECT& rc, const ScreenProjection& _Proj);
   static void LKDrawLongTrail(LKSurface& Surface, const RECT& rc, const ScreenProjection& _Proj);

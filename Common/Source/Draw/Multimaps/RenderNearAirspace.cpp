@@ -411,12 +411,14 @@ void MapWindow::RenderNearAirspace(LKSurface& Surface, const RECT& rci) {
     switch (GetMMNorthUp(getsideviewpage)) {
         case NORTHUP:
         default:
-            DrawXGrid(Surface, rc, Units::FromDistance(xtick), xtick, 0, TEXT_ABOVE_LEFT, RGB_BLACK, &sDia, text);
-            break;
+          DrawXGrid(Surface, rc, Units::FromDistance(xtick), xtick, 0,
+                    TextAlign::ABOVE_LEFT, RGB_BLACK, &sDia, text);
+          break;
 
         case TRACKUP:
-            DrawXGrid(Surface, rci, Units::FromDistance(xtick), xtick, 0, TEXT_ABOVE_LEFT, RGB_BLACK, &sDia, text);
-            break;
+          DrawXGrid(Surface, rci, Units::FromDistance(xtick), xtick, 0,
+                    TextAlign::ABOVE_LEFT, RGB_BLACK, &sDia, text);
+          break;
     }
 
     Surface.SetTextColor(Sideview_TextColor);
@@ -435,8 +437,8 @@ void MapWindow::RenderNearAirspace(LKSurface& Surface, const RECT& rci) {
     lk::snprintf(text, TEXT("%s"), Units::GetAltitudeName());
     if (sDia.fYMin < GC_SEA_LEVEL_TOLERANCE)
         rc.bottom -= SV_BORDER_Y; /* scale witout sea  */
-    DrawYGrid(Surface, rc, Units::FromAltitude(ytick), ytick, 0, TEXT_UNDER_RIGHT, Sideview_TextColor, &sDia, text);
-
+    DrawYGrid(Surface, rc, Units::FromAltitude(ytick), ytick, 0,
+              TextAlign::UNDER_RIGHT, Sideview_TextColor, &sDia, text);
 
     Surface.SetBkColor(RGB_WHITE);
 

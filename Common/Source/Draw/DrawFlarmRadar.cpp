@@ -85,20 +85,38 @@ static void FormatTicText(TCHAR (&text)[size], const double val, const double st
   }
 }
 
-typedef enum{
-	DrawNoText,
-	DrawInside,
-	DrawOutside,
-	DrawCenter
-} TextAlign;
+RasterPoint MapWindow::TextPosition(TextAlign align,
+                                    const PixelSize& text_size) {
+  switch (align) {
+    case TextAlign::ABOVE_LEFT:
+      return {-text_size.cx, -text_size.cy};
+    case TextAlign::ABOVE_RIGHT:
+      return {1, -text_size.cy};
+    case TextAlign::ABOVE_CENTER:
+      return {-text_size.cx / 2, -text_size.cy};
+    case TextAlign::UNDER_LEFT:
+      return {-text_size.cx, 0};
+    case TextAlign::UNDER_RIGHT:
+      return {1, 0};
+    default:
+    case TextAlign::UNDER_CENTER:
+      return {-text_size.cx / 2, 0};
+    case TextAlign::MIDDLE_LEFT:
+      return {-text_size.cx, -text_size.cy / 2};
+    case TextAlign::MIDDLE_RIGHT:
+      return {1, -text_size.cy / 2};
+    case TextAlign::MIDDLE_CENTER:
+      return {-text_size.cx / 2, -text_size.cy / 2};
+  }
+  return {0, 0};
+}
 
-void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,double unit_step, double zero, int iTextAling,
-                           const LKColor& color, DiagrammStruct *psDia, const TCHAR *pLable) {
+void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,
+                          double unit_step, double zero, TextAlign iTextAlign,
+                          const LKColor& color, DiagrammStruct* psDia,
+                          const TCHAR* pLabel) {
 
   POINT line[2];
-  SIZE tsize;
-
-  int xoff=0, yoff=0;
   double xval;
   if (psDia->fXMax == psDia->fXMin)
     psDia->fXMax++;
@@ -134,36 +152,16 @@ void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,dou
     Surface.DrawDashLine(ScreenThinSize, line[0], line[1], color, rc);
 #endif
 
+    if (iTextAlign != TextAlign::NO_TEXT) {
+      FormatTicText(unit_text, xval * unit_step / ticstep, unit_step);
+      PixelSize tsize = Surface.GetTextSize(unit_text);
+      RasterPoint textPos = TextPosition(iTextAlign, tsize);
+      Surface.DrawText(textPos + RasterPoint(xmin, ymax), unit_text);
 
-
-	if (iTextAling>TEXT_NO_TEXT)
-	{
-
-	   FormatTicText(unit_text, xval*unit_step/ticstep, unit_step);
-
-
-	   Surface.GetTextSize(unit_text, &tsize);
-	   switch(iTextAling)
-	   {
-	     case TEXT_ABOVE_LEFT    : xoff = -tsize.cx  ; yoff= -tsize.cy  ; break;
-	     case TEXT_ABOVE_RIGHT   : xoff = 1          ; yoff= -tsize.cy  ; break;
-	     case TEXT_ABOVE_CENTER  : xoff = -tsize.cx/2; yoff= -tsize.cy  ; break;
-	     case TEXT_UNDER_LEFT    : xoff = -tsize.cx  ; yoff= 0          ; break;
-	     case TEXT_UNDER_RIGHT   : xoff = 1          ; yoff= 0          ; break;
-	     default:
-	     case TEXT_UNDER_CENTER  : xoff = -tsize.cx/2; yoff= 0          ; break;
-	     case TEXT_MIDDLE_LEFT   : xoff = -tsize.cx  ; yoff= -tsize.cy/2; break;
-	     case TEXT_MIDDLE_RIGHT  : xoff = 1          ; yoff= -tsize.cy/2; break;
-	     case TEXT_MIDDLE_CENTER : xoff = -tsize.cx/2; yoff= -tsize.cy/2; break;
-	   }
-
-	   Surface.DrawText(xmin+xoff, ymax+yoff, unit_text);
-
-	   if(pLable != NULL)
-		if((xval+ticstep) > x_max)
-		  Surface.DrawText(xmin, ymax+yoff, pLable);
-	}
-
+      if (pLabel && (xval + ticstep) > x_max) {
+        Surface.DrawText(xmin, ymax + textPos.y, pLabel);
+      }
+    }
   }
 
   for (xval=zero; xval> x_min; xval-= ticstep) {
@@ -190,37 +188,21 @@ void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,dou
     Surface.DrawDashLine(ScreenThinSize, line[0], line[1], color, rc);
 #endif
 
-
-    if (iTextAling>TEXT_NO_TEXT)
-    {
-
-       FormatTicText(unit_text, xval*unit_step/ticstep, unit_step);
-       Surface.GetTextSize(unit_text, &tsize);
-	   switch(iTextAling)
-	   {
-	     case TEXT_ABOVE_LEFT    : xoff = -tsize.cx   ; yoff= -tsize.cy  ; break;
-	     case TEXT_ABOVE_RIGHT   : xoff = 1           ; yoff= -tsize.cy  ; break;
-	     case TEXT_ABOVE_CENTER  : xoff = -tsize.cx/2 ; yoff= -tsize.cy  ; break;
-	     case TEXT_UNDER_LEFT    : xoff = -tsize.cx-1 ; yoff= 0          ; break;
-	     case TEXT_UNDER_RIGHT   : xoff = 1           ; yoff= 0          ; break;
-	     default:
-	     case TEXT_UNDER_CENTER  : xoff = -tsize.cx/2 ; yoff= 0          ; break;
-	     case TEXT_MIDDLE_LEFT   : xoff = -tsize.cx-1 ; yoff= -tsize.cy/2; break;
-	     case TEXT_MIDDLE_RIGHT  : xoff = 1           ; yoff= -tsize.cy/2; break;
-	     case TEXT_MIDDLE_CENTER : xoff = -tsize.cx/2 ; yoff= -tsize.cy/2; break;
-	   }
-
-       Surface.DrawText(xmin+xoff, ymax+yoff, unit_text);
+    if (iTextAlign != TextAlign::NO_TEXT) {
+      FormatTicText(unit_text, xval * unit_step / ticstep, unit_step);
+      PixelSize tsize = Surface.GetTextSize(unit_text);
+      RasterPoint textPos = TextPosition(iTextAlign, tsize);
+      Surface.DrawText(textPos + RasterPoint(xmin, ymax), unit_text);
     }
   }
 }
 
-void MapWindow::DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,double unit_step, double zero, int iTextAling,
-		 const LKColor& color, DiagrammStruct *psDia,  const TCHAR *pUnit) {
-  POINT line[2];
-  SIZE tsize;
+void MapWindow::DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,
+                          double unit_step, double zero, TextAlign iTextAlign,
+                          const LKColor& color, DiagrammStruct* psDia,
+                          const TCHAR* pUnit) {
 
- int  xoff =0  , yoff=0;
+  POINT line[2];
 
   double yval;
   double y_max = psDia->fYMax;
@@ -256,8 +238,7 @@ void MapWindow::DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,dou
     // Beside, we would print it black on blue.
     if (IsMultiMapShared() && yval==0) continue;
 
-    if (iTextAling != TEXT_NO_TEXT)
-    {
+    if (iTextAlign != TextAlign::NO_TEXT) {
       TCHAR unit_text[MAX_PATH];
       LKASSERT(ticstep!=0);
       FormatTicText(unit_text, yval*unit_step/ticstep, unit_step);
@@ -266,21 +247,9 @@ void MapWindow::DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,dou
         TCHAR* end = std::end(unit_text);
         lk::snprintf(begin, std::distance(begin, end), TEXT("%s"), pUnit);
       }
-      Surface.GetTextSize(unit_text, &tsize);
-      switch(iTextAling)
-      {
-        case TEXT_ABOVE_LEFT    : xoff = -tsize.cx  ; yoff= -tsize.cy-2  ; break;
-        case TEXT_ABOVE_RIGHT   : xoff = 1          ; yoff= -tsize.cy-2  ; break;
-        case TEXT_ABOVE_CENTER  : xoff = -tsize.cx/2; yoff= -tsize.cy-2  ; break;
-        case TEXT_UNDER_LEFT    : xoff = -tsize.cx  ; yoff= 0          ; break;
-        case TEXT_UNDER_RIGHT   : xoff = 1          ; yoff= 0          ; break;
-        default:
-        case TEXT_UNDER_CENTER  : xoff = -tsize.cx/2; yoff= 0          ; break;
-        case TEXT_MIDDLE_LEFT   : xoff = -tsize.cx  ; yoff= -tsize.cy/2-1; break;
-        case TEXT_MIDDLE_RIGHT  : xoff = 1          ; yoff= -tsize.cy/2-1; break;
-        case TEXT_MIDDLE_CENTER : xoff = -tsize.cx/2; yoff= -tsize.cy/2-1; break;
-      }
-      Surface.DrawText(xmin+xoff, ymin+yoff, unit_text);
+      PixelSize tsize = Surface.GetTextSize(unit_text);
+      RasterPoint textPos = TextPosition(iTextAlign, tsize);
+      Surface.DrawText(textPos + RasterPoint(xmin, ymax), unit_text);
     }
   }
 
@@ -308,30 +277,15 @@ void MapWindow::DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,dou
     // Beside, we would print it black on blue.
     if (IsMultiMapShared() && yval==0) continue;
 
-    if (iTextAling != TEXT_NO_TEXT)
-    {
-	  TCHAR unit_text[MAX_PATH];
-	  FormatTicText(unit_text, yval*unit_step/ticstep, unit_step);
-	  Surface.GetTextSize(unit_text, &tsize);
-	  switch(iTextAling)
-	  {
-	    case TEXT_ABOVE_LEFT    : xoff = -tsize.cx  ; yoff= -tsize.cy  ; break;
-	    case TEXT_ABOVE_RIGHT   : xoff = 0          ; yoff= -tsize.cy  ; break;
-	    case TEXT_ABOVE_CENTER  : xoff = -tsize.cx/2; yoff= -tsize.cy  ; break;
-	    case TEXT_UNDER_LEFT    : xoff = -tsize.cx  ; yoff= 0          ; break;
-	    case TEXT_UNDER_RIGHT   : xoff = 0          ; yoff= 0          ; break;
-	    default:
-	    case TEXT_UNDER_CENTER  : xoff = -tsize.cx/2; yoff= 0          ; break;
-	    case TEXT_MIDDLE_LEFT   : xoff = -tsize.cx  ; yoff= -tsize.cy/2; break;
-	    case TEXT_MIDDLE_RIGHT  : xoff = 0          ; yoff= -tsize.cy/2; break;
-	    case TEXT_MIDDLE_CENTER : xoff = -tsize.cx/2; yoff= -tsize.cy/2; break;
-	  }
-	  Surface.DrawText(xmin+xoff, ymin+yoff, unit_text);
+    if (iTextAlign != TextAlign::NO_TEXT) {
+      TCHAR unit_text[MAX_PATH];
+      FormatTicText(unit_text, yval * unit_step / ticstep, unit_step);
+      PixelSize tsize = Surface.GetTextSize(unit_text);
+      RasterPoint textPos = TextPosition(iTextAlign, tsize);
+      Surface.DrawText(textPos + RasterPoint(xmin, ymax), unit_text);
     }
   }
-
 }
-
 
 int MapWindow::HeightToY(double fHeight, DiagrammStruct* psDia)
 {
@@ -831,8 +785,9 @@ DiagrammStruct sDia;
   RECT rc34 = rc;
   rc34.top += (rct.top-rct.bottom)/2;
 
-  DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0,TEXT_ABOVE_LEFT, rgbGridColor,  &sDia, Units::GetDistanceName());
-
+  DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0,
+            TextAlign::ABOVE_LEFT, rgbGridColor, &sDia,
+            Units::GetDistanceName());
 
   /****************************************************************************************************
    * draw side elements
@@ -1072,8 +1027,9 @@ if(SPLITSCREEN_FACTOR >0)
   Surface.SetTextColor(rgbDrawColor);
   Surface.Rectangle(rc);
   Surface.SelectObject(LKBrush_Hollow);
-  DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0, TEXT_ABOVE_LEFT, rgbGridColor, &sDia, Units::GetDistanceName());
-
+  DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0,
+            TextAlign::ABOVE_LEFT, rgbGridColor, &sDia,
+            Units::GetDistanceName());
 
   /*********************************************************************************
    * Draw Y Grid
@@ -1119,7 +1075,9 @@ if(SPLITSCREEN_FACTOR >0)
  // sDia.rc = rc34;
   if(bSideview)
   {
-    DrawYGrid(Surface, rc, Units::FromAltitude(ytick), ytick, 0,TEXT_UNDER_RIGHT , rgbGridColor, &sDia, Units::GetAltitudeName());
+    DrawYGrid(Surface, rc, Units::FromAltitude(ytick), ytick, 0,
+              TextAlign::UNDER_RIGHT, rgbGridColor, &sDia,
+              Units::GetAltitudeName());
   }
 
 /*************************************************************************

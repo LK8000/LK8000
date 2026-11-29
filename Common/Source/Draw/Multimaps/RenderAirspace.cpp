@@ -508,12 +508,14 @@ void MapWindow::RenderAirspace(LKSurface& Surface, const RECT& rc_input) {
         switch (GetMMNorthUp(getsideviewpage)) {
             case NORTHUP:
             default:
-                DrawXGrid(Surface, rc, Units::FromDistance(xtick), xtick, 0, TEXT_ABOVE_LEFT, Sideview_TextColor, &sDia, text);
-                break;
+              DrawXGrid(Surface, rc, Units::FromDistance(xtick), xtick, 0,
+                        TextAlign::ABOVE_LEFT, Sideview_TextColor, &sDia, text);
+              break;
 
             case TRACKUP:
-                DrawXGrid(Surface, rci, Units::FromDistance(xtick), xtick, 0, TEXT_ABOVE_LEFT, Sideview_TextColor, &sDia, text);
-                break;
+              DrawXGrid(Surface, rci, Units::FromDistance(xtick), xtick, 0,
+                        TextAlign::ABOVE_LEFT, Sideview_TextColor, &sDia, text);
+              break;
         }
     Surface.SetTextColor(Sideview_TextColor);
 
@@ -532,7 +534,8 @@ void MapWindow::RenderAirspace(LKSurface& Surface, const RECT& rc_input) {
 
     // Draw only if topview is not fullscreen
     if (Current_Multimap_SizeY < SIZE4)
-        DrawYGrid(Surface, rcc, Units::FromAltitude(ytick), ytick, 0, TEXT_UNDER_RIGHT, Sideview_TextColor, &sDia, text);
+      DrawYGrid(Surface, rcc, Units::FromAltitude(ytick), ytick, 0,
+                TextAlign::UNDER_RIGHT, Sideview_TextColor, &sDia, text);
 
     POINT line[4];
 
