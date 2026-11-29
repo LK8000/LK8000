@@ -600,12 +600,10 @@ void MapWindow::RenderNearAirspace(LKSurface& Surface, const RECT& rci) {
     /****************************************************************************************************
      * draw selection frame
      ****************************************************************************************************/
-    if (bHeightScale)
+    if (bHeightScale) {
         DrawSelectionFrame(Surface, rc);
-#ifdef TOP_SELECTION_FRAME
-    else
-        DrawSelectionFrame(hdc, rci);
-#endif
+    }
+
     Surface.SelectObject(hfOldFnt/* Sender->GetFont()*/);
     Surface.SetBackgroundTransparent();
     Surface.SelectObject(hfOldFnt/* Sender->GetFont()*/);

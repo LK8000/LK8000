@@ -1271,13 +1271,9 @@ if(bSideview)
      pBmpTemp->Draw(Surface, rci.right-NIBLSCALE(27),	rci.top+TOPLIMITER,	NIBLSCALE(22), NIBLSCALE(22));
   }
 
-  if(bHeightScale)
-    DrawSelectionFrame(Surface,  rc);
-#ifdef TOP_SELECTION_FRAME
-  else
-	DrawSelectionFrame(hdc,  rci);
-#endif
-
+  if (bHeightScale) {
+    DrawSelectionFrame(Surface, rc);
+  }
 
 Surface.SelectObject(hfOldFont);
 Surface.SelectObject(hOldPen);

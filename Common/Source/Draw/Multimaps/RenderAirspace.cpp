@@ -1013,12 +1013,9 @@ _after_additionals:
     /****************************************************************************************************
      * draw selection frame
      ****************************************************************************************************/
-    if (bHeightScale)
+    if (bHeightScale) {
         DrawSelectionFrame(Surface, rc);
-#ifdef TOP_SELECTION_FRAME
-    else
-        DrawSelectionFrame(hdc, rci);
-#endif
+    }
 
 
     Surface.SelectObject(hfOld/* Sender->GetFont()*/);
