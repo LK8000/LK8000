@@ -27,9 +27,9 @@ void MapWindow::DrawGlideThroughTerrain(LKSurface& Surface, const RECT& rc, cons
   bool wrotevalue=false;
 
   if (doinit) {
-    memset((void*)&tmode, 0, sizeof(TextInBoxMode_t));
-    tmode.Border=1;
-    doinit=false;
+    tmode = {};
+    tmode.Border = 1;
+    doinit = false;
   }
 
   bool ValidTP = ValidTaskPoint(ActiveTaskPoint);

@@ -232,11 +232,11 @@ namespace {
 
 		lk::strcpy(E->Name, Name);
 		E->Pos = pos;
-		memcpy((void*)&(E->Mode), Mode, sizeof(TextInBoxMode_t));     // E->Mode = Mode;
+		E->Mode = {};     // E->Mode = Mode;
 		E->AltArivalAGL = AltArivalAGL;
 		E->inTask = inTask;
 		E->isLandable = isLandable;
-		E->isThermal  = isThermal;
+		E->isThermal = isThermal;
 		E->index = index;
 		E->style = style;
 

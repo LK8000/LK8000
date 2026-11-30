@@ -226,19 +226,18 @@ typedef struct _LONG_SNAIL_POINT
   bool FarVisible;
 } LONG_SNAIL_POINT;
 
-typedef struct {
-    bool Border;
-    bool FillBackground;
-    bool AlligneRight;
-    bool Reachable;
-    bool AlligneCenter;
-    bool WhiteBorder;
-    bool WhiteBold;
-    bool NoSetFont;  // VENTA5
-    bool SetTextColor;  // Set text color in border mode
-    LKColor Color;
-}TextInBoxMode_t;
-
+struct TextInBoxMode_t {
+  bool Border = false;
+  bool FillBackground = false;
+  bool AlligneRight = false;
+  bool Reachable = false;
+  bool AlligneCenter = false;
+  bool WhiteBorder = false;
+  bool WhiteBold = false;
+  bool NoSetFont = false;     // VENTA5
+  bool SetTextColor = false;  // Set text color in border mode
+  LKColor Color = {};
+};
 
 typedef struct{
   TCHAR Name[LKSIZEBUFFER];
