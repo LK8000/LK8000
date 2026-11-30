@@ -27,6 +27,7 @@ Copyright_License {
 #include "Java/Object.hxx"
 #include "Compiler.h"
 
+#include <string>
 #include <jni.h>
 
 class LeScanCallback;
