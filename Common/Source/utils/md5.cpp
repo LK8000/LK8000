@@ -6,6 +6,7 @@
 */
 #include "options.h"
 #include <assert.h>
+#include <string>
 #include "stl_utils.h"
 #include "md5.h"
 
