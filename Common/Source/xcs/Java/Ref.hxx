@@ -34,6 +34,7 @@
 
 #include <cassert>
 #include <utility>
+#include <cstddef>
 
 namespace Java {
 
