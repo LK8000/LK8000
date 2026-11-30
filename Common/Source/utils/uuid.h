@@ -30,6 +30,7 @@
 
 #include "parse_hex.h"
 #include <array>
+#include <functional>
 #include "OS/ByteOrder.hpp"
 
 #ifdef uuid_t
