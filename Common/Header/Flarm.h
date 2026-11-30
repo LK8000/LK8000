@@ -13,6 +13,7 @@
 #include "tchar.h"
 #include "Library/RingBuffer.h"
 #include "Geographic/GeoPoint.h"
+#include "Defines.h"
 
 // Max number of local ids in file
 #define MAXFLARMLOCALS	50
@@ -26,31 +27,31 @@
 #define MAXFLARMCN	3	// used by Local and Flarmnet, not changeble see Parser
 
 struct FLARM_TRAFFIC {
-    uint32_t RadioId;
-    double Latitude;
-    double Longitude;
-    double TrackBearing;
-    double Speed;
-    double Altitude;
-    double TurnRate;
-    double ClimbRate;
-    TCHAR Name[MAXFLARMNAME+1];
-    TCHAR Cn[MAXFLARMCN+1];
-    unsigned short IDType;
-    unsigned short AlarmLevel;
-    double Time_Fix;
-    unsigned short Type;
-    unsigned short Status; // 100120
-    bool Locked; // 100120
-    // When set true, name has been changed and Cn must be updated
-    bool UpdateNameFlag;
-    double Average30s;
-    // These are calculated values, updated only inside an offline copy
-    double Distance;
-    double Bearing;
-    double AltArriv;
-    double GR;
-    double EIAS;
+  uint32_t RadioId = {};
+  double Latitude = {};
+  double Longitude = {};
+  double TrackBearing = {};
+  double Speed = {};
+  double Altitude = {};
+  double TurnRate = {};
+  double ClimbRate = {};
+  TCHAR Name[MAXFLARMNAME + 1] = {};
+  TCHAR Cn[MAXFLARMCN + 1] = {};
+  uint16_t IDType = {};
+  uint16_t AlarmLevel = {};
+  double Time_Fix = {};
+  uint16_t Type = {};
+  uint16_t Status = LKT_EMPTY;  // 100120
+  bool Locked = {};             // 100120
+  // When set true, name has been changed and Cn must be updated
+  bool UpdateNameFlag = {};
+  double Average30s = {};
+  // These are calculated values, updated only inside an offline copy
+  double Distance = {};
+  double Bearing = {};
+  double AltArriv = {};
+  double GR = {};
+  double EIAS = {};
 };
 
 struct FLARM_TRACE {

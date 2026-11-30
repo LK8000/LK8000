@@ -39,9 +39,7 @@ bool DoTarget(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
    #ifdef DEBUG_LKT
    StartupStore(_T("... DoTarget Copy LKTraffic\n"));
    #endif
-   //LockFlightData();
-   memcpy(LKTraffic, Basic->FLARM_Traffic, sizeof(LKTraffic));
-   //UnlockFlightData();
+   LKTraffic = Basic->FLARM_Traffic;
 
    if (LKTARG.RadioId <= 0) return false;
 

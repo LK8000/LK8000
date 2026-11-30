@@ -4,6 +4,7 @@
 #include <memory>
 #include <unordered_map>
 #include "tchar.h"
+#include "Flarm.h"
 
 constexpr size_t FLARMID_SIZE_ID = 7;
 constexpr size_t FLARMID_SIZE_NAME = 22;

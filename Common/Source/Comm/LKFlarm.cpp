@@ -125,34 +125,15 @@ void FLARM_RefreshSlots(NMEA_INFO *pGPS) {
 
 
 // Reset a flarm slot
-void FLARM_EmptySlot(NMEA_INFO *pGPS,int i) {
+void FLARM_EmptySlot(NMEA_INFO* pGPS, int i) {
+  if (i >= 0 && i < FLARM_MAX_TRAFFIC) {
+    auto& slot = pGPS->FLARM_Traffic[i];
+    DebugLog(_T("... --- EmptySlot %d : RadioId=%0x <%s> Cn=<%s>\n"), i,
+             slot.RadioId, slot.Name, slot.Cn);
 
-#ifdef DEBUG_LKT
-	StartupStore(_T("... --- EmptySlot %d : ID=%0x <%s> Cn=<%s>\n"),  i, 
-		pGPS->FLARM_Traffic[i].ID, 
-		pGPS->FLARM_Traffic[i].Name,
-		pGPS->FLARM_Traffic[i].Cn);
-#endif
-
-	if (i<0 || i>=FLARM_MAX_TRAFFIC) return;
-	pGPS->FLARM_Traffic[i].RadioId = 0;
-	pGPS->FLARM_Traffic[i].Name[0] = 0;
-	pGPS->FLARM_Traffic[i].Cn[0] = 0;
-	pGPS->FLARM_Traffic[i].Speed=0;
-	pGPS->FLARM_Traffic[i].Altitude=0;
-	pGPS->FLARM_Traffic[i].Status = LKT_EMPTY;
-	pGPS->FLARM_Traffic[i].AlarmLevel=0;
-	pGPS->FLARM_Traffic[i].IDType=0;
-	pGPS->FLARM_Traffic[i].TrackBearing=0;
-	pGPS->FLARM_Traffic[i].TurnRate=0;
-	pGPS->FLARM_Traffic[i].ClimbRate=0;
-	pGPS->FLARM_Traffic[i].Type=0;
-	pGPS->FLARM_Traffic[i].Time_Fix=0;
-	pGPS->FLARM_Traffic[i].Average30s=0;
-	pGPS->FLARM_Traffic[i].Locked = false;
-	pGPS->FLARM_Traffic[i].UpdateNameFlag = false;
+    slot = {};
+  }
 }
-
 
 #ifdef DEBUG_LKT
 void FLARM_DumpSlot(NMEA_INFO *pGPS,int i) {

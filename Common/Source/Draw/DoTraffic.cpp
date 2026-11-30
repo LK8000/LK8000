@@ -32,7 +32,7 @@ bool DoTraffic(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
 	#ifdef DEBUG_LKT
 	StartupStore(_T("... DoTraffic Init memset LKTraffic\n"));
 	#endif
-	memset(LKTraffic, 0, sizeof(LKTraffic));
+	LKTraffic = {};
 	LKNumTraffic=0;
 	#ifdef DEBUG_LKT
 	StartupStore(_T("... DoTraffic Init memset LKSortedTraffic\n"));
@@ -64,8 +64,7 @@ bool DoTraffic(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
    // No Need to lock, we are copying the drawinfo..copy of the real Basic.
    //LockFlightData();
 
-   static_assert(sizeof(LKTraffic) == sizeof(Basic->FLARM_Traffic), "invalid sizeof");
-   memcpy(LKTraffic, Basic->FLARM_Traffic, sizeof(LKTraffic));
+   LKTraffic = Basic->FLARM_Traffic;
 
 
    //UnlockFlightData();

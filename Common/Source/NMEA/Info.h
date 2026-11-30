@@ -15,6 +15,7 @@
 #include "Geographic/GeoPoint.h"
 #include "Math/Point3D.h"
 #include "from_device_data.h"
+#include <array>
 
 
 /**
@@ -140,7 +141,7 @@ struct NMEA_INFO final {
 
     double FLARM_SW_Version = {};
     double FLARM_HW_Version = {};
-    FLARM_TRAFFIC FLARM_Traffic[FLARM_MAX_TRAFFIC] = {};
+    std::array<FLARM_TRAFFIC, FLARM_MAX_TRAFFIC> FLARM_Traffic = {};
     RingBuffer<FLARM_TRACE, MAX_FLARM_TRACES> FLARM_Trace = {};
     FANET_WEATHER FANET_Weather[MAXFANETWEATHER] = {};
     FANET_NAME FanetName[MAXFANETDEVICES] = {};

@@ -94,20 +94,19 @@ void MapWindow::DrawMapSpace(LKSurface& Surface,  const RECT& rc) {
 		break;
 #endif
 		if (!DrawInfo.NAVWarning) {
-		   static double firsttime=DrawInfo.Time;
-		   // delayed automatic exit from welcome mode
-		   if ( DrawInfo.Time > (firsttime+3.0) ) {
-                      SetModeType(LKMODE_MAP,MP_MOVING);
-                      LKevent=LKEVENT_NONE;
-                      LKSound(_T("LK_BEEP1.WAV"));
-                      RefreshMap();
-                      break;
-                   }
-                }
-		if(ModelType::Get() == ModelType::LX_MINI_MAP)
-		{
-			SetModeType(LKMODE_MAP,MP_MOVING);
-			LKevent=LKEVENT_NONE;
+			static double firsttime = DrawInfo.Time;
+			// delayed automatic exit from welcome mode
+			if (DrawInfo.Time > (firsttime + 3.0)) {
+				SetModeType(LKMODE_MAP, MP_MOVING);
+				LKevent = LKEVENT_NONE;
+				LKSound(_T("LK_BEEP1.WAV"));
+				RefreshMap();
+				break;
+			}
+		}
+		if (ModelType::Get() == ModelType::LX_MINI_MAP) {
+			SetModeType(LKMODE_MAP, MP_MOVING);
+			LKevent = LKEVENT_NONE;
 			break;
 		}
 
@@ -165,13 +164,14 @@ void MapWindow::DrawMapSpace(LKSurface& Surface,  const RECT& rc) {
 		break;
 
   default:
-    memset((void*)&TextDisplayMode, 0, sizeof(TextDisplayMode));
+    TextDisplayMode = {};
     TextDisplayMode.Color = RGB_WHITE;
     TextDisplayMode.NoSetFont = 1;
     TextDisplayMode.AlligneCenter = 1;
     Surface.SelectObject(LK8TargetFont);
-    lk::snprintf(Buffer,TEXT("MapSpaceMode=%d"),MapSpaceMode);
-    TextInBox(Surface, &rc, Buffer, (rc.right+rc.left)/2, NIBLSCALE(50) , &TextDisplayMode, false);
+    lk::snprintf(Buffer, TEXT("MapSpaceMode=%d"), MapSpaceMode);
+    TextInBox(Surface, &rc, Buffer, (rc.right + rc.left) / 2, NIBLSCALE(50),
+              &TextDisplayMode, false);
     break;
   }
   Surface.SelectObject(oldfont);

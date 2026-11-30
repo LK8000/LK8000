@@ -309,7 +309,7 @@ GEXTERN unsigned LKHearthBeats;
 GEXTERN int PortMonitorMessages;
 
 // Copy of runtime traffic for instant use
-GEXTERN FLARM_TRAFFIC LKTraffic[FLARM_MAX_TRAFFIC];
+GEXTERN std::array<FLARM_TRAFFIC, FLARM_MAX_TRAFFIC> LKTraffic;
 
 // Number of IDs (items) of existing traffic updated from DoTraffic
 GEXTERN int LKNumTraffic;
