@@ -62,7 +62,7 @@ static void OnIGCSplashPaint(WndOwnerDrawFrame * Sender, LKSurface& Surface) {
 
 static void OnIGCProgressPaint(WndOwnerDrawFrame * Sender, LKSurface& Surface) {
 
-  RECT PrintAreaR = Sender->GetClientRect();
+  PixelRect PrintAreaR(Sender->GetClientRect());
     
   const auto oldFont = Surface.SelectObject(MapWindowBoldFont);
 
