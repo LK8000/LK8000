@@ -25,6 +25,7 @@
 #include "ScreenGeometry.h"
 #include "Asset.hpp"
 #include "Dialogs/dlgMultiSelectList.h"
+#include "ScreenDeclutterGrid.h"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -663,13 +664,7 @@ for(unsigned i=0; i < NUMAIRCRAFTPTS; i++)
   AircraftTop[i].y =  ( AircraftTop[i].y * fOwnTopPlaneSize);
 }
 
-
-
-
-fScaleFact = max (fScaleFact, MIN_DIST_SCALE); /* check ranges */
-fScaleFact = min (fScaleFact, MAX_DIST_SCALE);/* check ranges */
-
-
+fScaleFact = std::clamp(fScaleFact, MIN_DIST_SCALE, MAX_DIST_SCALE); /* check ranges */
 
 BOOL bLandscape = true;
 
@@ -1251,10 +1246,12 @@ void MapWindow::DrawFlarmObjectTrace(LKSurface& Surface, double fZoom, DiagrammS
   PeriodClock StartTime;
   StartTime.Update();
 
-  size_t iStep = std::clamp<size_t>((fZoom * 3.0) / GC_TRACE_TIME_SKIP, 1U, DrawInfo.FLARM_Trace.size());
+  static ScreenDeclutterGrid trace_declutter;
 
-  for (size_t i = 0; i < DrawInfo.FLARM_Trace.size(); i += iStep) {
-    const auto& trace = DrawInfo.FLARM_Trace[i];
+  const unsigned cell_px = std::max(3u * iTraceDotSize, 1u);
+  trace_declutter.BeginFrame(pDia->rc, {cell_px, cell_px});
+
+  for (auto& trace : DrawInfo.FLARM_Trace) {
     if ((bTrace == IM_POS_TRACE_ONLY) && (trace.Vario <= 0)) {
       continue;  // do nothing (skip drawing if neg vario)!!
     }
@@ -1268,17 +1265,17 @@ void MapWindow::DrawFlarmObjectTrace(LKSurface& Surface, double fZoom, DiagrammS
       HeightToY(fFlarmDist * cos(fDistBearing * DEG_TO_RAD), pDia)
     };
 
-    if (!PtInRect(&pDia->rc, Pnt)) {
-      continue;
-    }
+    if (trace_declutter.Accept(Pnt)) {
 
-    const PixelRect rcDot = {
+      const PixelRect rcDot = {
         Pnt.x - iTraceDotSize,
         Pnt.y - iTraceDotSize,
         Pnt.x + iTraceDotSize,
         Pnt.y + iTraceDotSize
-    };
-    Surface.FillRect(&rcDot, Flarm::Brush(trace));
+      };
+
+      Surface.FillRect(&rcDot, Flarm::Brush(trace));
+    }
 
     /************************************************************************
      * check drawing timeout (350m)
