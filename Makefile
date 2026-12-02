@@ -883,6 +883,7 @@ DRAW	:=\
 	$(DRW)/DrawFAIOpti.cpp \
 	$(DRW)/DrawFinalGlideBar.cpp \
 	$(DRW)/DrawFlarmRadar.cpp \
+	$(DRW)/ScreenDeclutterGrid.cpp \
 	$(DRW)/DrawFlightMode.cpp \
 	$(DRW)/DrawFuturePos.cpp \
 	$(DRW)/DrawGlideThroughTerrain.cpp \

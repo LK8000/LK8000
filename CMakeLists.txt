@@ -404,6 +404,7 @@ add_library( LK8000 SHARED
     Common/Source/Draw/DrawFAIOpti.cpp
     Common/Source/Draw/DrawFinalGlideBar.cpp
     Common/Source/Draw/DrawFlarmRadar.cpp
+    Common/Source/Draw/ScreenDeclutterGrid.cpp
     Common/Source/Draw/DrawFlightMode.cpp
     Common/Source/Draw/DrawFuturePos.cpp
     Common/Source/Draw/DrawGlideThroughTerrain.cpp
