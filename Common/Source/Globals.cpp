@@ -458,6 +458,8 @@ void Globals_Init(void) {
   TrailActive = 1; // long
   TrailActive_Config = 1; // long
   DisableAutoLogger = false;
+  AATAutoOptimise = true;
+  LastAutoOptimiseTime = 0.0;
 
   AutoWindMode_Config= D_AUTOWIND_CIRCLING;
   AutoWindMode= AutoWindMode_Config;

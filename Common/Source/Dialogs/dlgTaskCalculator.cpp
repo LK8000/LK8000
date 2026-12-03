@@ -84,6 +84,14 @@ static void RefreshCalculator(void) {
 
   double Distance =
       CALCULATED_INFO.TaskDistanceToGo + CALCULATED_INFO.TaskDistanceCovered;
+
+  if (gTaskType == task_type_t::AAT) {
+    // AAT rules : task distance is computed to the finish waypoint center.
+    LockTaskData();
+    Distance = GetTaskDistanceToGoToFinishCenter(GetCurrentPosition(GPS_INFO)) +
+               CALCULATED_INFO.TaskDistanceCovered;
+    UnlockTaskData();
+  }
   wp = wf->FindByName<WndProperty>(TEXT("prpDistance"));
   if (wp) {
     wp->GetDataField()->SetAsFloat(Units::ToDistance(Distance));
@@ -147,8 +155,10 @@ static void RefreshCalculator(void) {
 
 
 extern bool TargetDialogOpen;
+extern bool AATAutoOptimise;  // מבתÿגטל ג externs.h
+extern double LastAutoOptimiseTime;
 
-static void DoOptimise(void) {
+void DoOptimise(bool bAuto) {
   double myrange= Range;
   double RangeLast= Range;
   double deltaTlast = 0;
@@ -199,11 +209,16 @@ static void DoOptimise(void) {
 
   Range = myrange;
   AdjustAATTargets(Range);
-  RefreshCalculator();
+  if (!bAuto)
+    RefreshCalculator();
 
   TargetDialogOpen = false;
   UnlockTaskData();
   UnlockFlightData();
+
+  if (bAuto) {
+    LastAutoOptimiseTime = GPS_INFO.Time;
+  }
 }
 
 

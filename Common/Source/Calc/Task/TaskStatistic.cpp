@@ -73,7 +73,17 @@ void TaskStatistics(NMEA_INFO* Basic, DERIVED_INFO* Calculated, const double thi
   double LegBearing = 0;
 
   const GeoPoint cur_pos = GetCurrentPosition(*Basic);
-  const GeoPoint next_pos = GetTurnpointTarget(ActiveTaskPoint);
+
+  // Keep the planned finish target (border, not center) in sync with the
+  // previous task point target.
+  UpdateAATFinishTarget();
+
+  GeoPoint next_pos = GetTurnpointTarget(ActiveTaskPoint);
+  if (UseAATTarget() && !DoOptimizeRoute() && (ActiveTaskPoint > 0) &&
+      ActiveTaskPoint == getFinalWaypoint()) {
+    // final leg : use the finish zone border point closest to current position
+    next_pos = GetFinishTarget(cur_pos);
+  }
   cur_pos.Reverse(next_pos, LegBearing, LegToGo);
 
   if (ActiveTaskPoint < 1) {
@@ -163,6 +173,10 @@ void TaskStatistics(NMEA_INFO* Basic, DERIVED_INFO* Calculated, const double thi
 
     GeoPoint p0 = GetTurnpointTarget(task_index -1);
     GeoPoint p1 = GetTurnpointTarget(task_index);
+    if (UseAATTarget() && !DoOptimizeRoute() && task_index == FinalWayPoint) {
+      // final leg : target the finish zone border point closest to p0
+      p1 = GetFinishTarget(p0);
+    }
 
     double NextLegDistance, NextLegBearing;
     p0.Reverse(p1, NextLegBearing, NextLegDistance);

@@ -635,6 +635,15 @@ static void UpdateValuesTask(void) {
   double TaskDistance =
       CALCULATED_INFO.TaskDistanceToGo + CALCULATED_INFO.TaskDistanceCovered;
 
+  if (gTaskType == task_type_t::AAT) {
+    // AAT rules : total task distance is computed to the finish waypoint
+    // center, while the remaining distance keeps using the finish border.
+    LockTaskData();
+    TaskDistance = GetTaskDistanceToGoToFinishCenter(GetCurrentPosition(GPS_INFO)) +
+                   CALCULATED_INFO.TaskDistanceCovered;
+    UnlockTaskData();
+  }
+
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskDistance"));
   if (wp) {
     lk::snprintf(Temp, TEXT("%.0f %s"),

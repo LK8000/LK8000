@@ -17,6 +17,13 @@ void AddAATPoint(NMEA_INFO *Basic, DERIVED_INFO *Calculated, int taskwaypoint) {
 
     if (taskwaypoint == ActiveTaskPoint) {
       Calculated->IsInSector = insector;
+
+      if (!insector) {
+        // aircraft is still outside the sector : the target is placed on the
+        // course flown since last turn point, instead of sector bisector,
+        // so it is where the pilot will really enter the sector.
+        UpdateAATTargetFromCourse(GetCurrentPosition(*Basic), taskwaypoint);
+      }
     }
 
     if(insector) {

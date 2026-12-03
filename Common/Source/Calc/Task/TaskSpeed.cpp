@@ -88,7 +88,14 @@ void TaskSpeed(NMEA_INFO *Basic, DERIVED_INFO *Calculated, const double this_mac
     
     double dr = Calculated->TaskDistanceToGo;
     // distance remaining
-    
+
+    if (gTaskType == task_type_t::AAT) {
+      // AAT rules : task distance and average speed are computed to the finish
+      // waypoint center, while navigation keeps using the finish zone border.
+      d0 = GetTaskTotalDistanceToFinishCenter();
+      dr = GetTaskDistanceToGoToFinishCenter(GetCurrentPosition(*Basic));
+    }
+
     double hf = FAIFinishHeight(Basic, Calculated, -1);
     
     double h0 = Calculated->TaskAltitudeRequiredFromStart-hf;

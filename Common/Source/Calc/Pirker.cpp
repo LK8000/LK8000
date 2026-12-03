@@ -19,7 +19,12 @@ double ComputeTaskRequiredAltitude(NMEA_INFO* Basic, DERIVED_INFO* Calculated,
   double LegBearing = 0;
 
   const GeoPoint cur_pos = GetCurrentPosition(*Basic);
-  const GeoPoint next_pos = GetTurnpointTarget(ActiveTaskPoint);
+  GeoPoint next_pos = GetTurnpointTarget(ActiveTaskPoint);
+  if (UseAATTarget() && !DoOptimizeRoute() && (ActiveTaskPoint > 0) &&
+      ActiveTaskPoint == getFinalWaypoint()) {
+    // task ends at the finish zone boundary, not at the finish waypoint center
+    next_pos = GetFinishTarget(cur_pos);
+  }
   cur_pos.Reverse(next_pos, LegBearing, LegToGo);
 
   if (ActiveTaskPoint < 1) {
@@ -49,6 +54,10 @@ double ComputeTaskRequiredAltitude(NMEA_INFO* Basic, DERIVED_INFO* Calculated,
 
     GeoPoint p0 = GetTurnpointTarget(task_index - 1);
     GeoPoint p1 = GetTurnpointTarget(task_index);
+    if (UseAATTarget() && !DoOptimizeRoute() && task_index == FinalWayPoint) {
+      // final leg : target the finish zone boundary point closest to p0
+      p1 = GetFinishTarget(p0);
+    }
 
     double NextLegDistance, NextLegBearing;
     p0.Reverse(p1, NextLegBearing, NextLegDistance);
