@@ -9,6 +9,7 @@
 #pragma once
 #include "options.h"
 #include "Screen/Point.hpp"
+#include "Math/Point2D.hpp"
 
 #include <cstdint>
 #include <optional>
