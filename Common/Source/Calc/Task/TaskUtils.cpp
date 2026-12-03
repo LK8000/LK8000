@@ -8,10 +8,12 @@
 
 #include "externs.h"
 #include <iterator>
+#include <algorithm>
 #include "NavFunctions.h"
 #include "Util/ScopeExit.hxx"
 #include "utils/lookup_table.h"
 #include "CalcTask.h"
+#include "Waypointparser.h"
 
 bool TaskModified = false;
 bool TargetModified = false;
@@ -177,6 +179,181 @@ GeoPoint GetTurnpointTarget(size_t idx) {
     };
   }
   return GetTurnpointPosition(idx);
+}
+
+GeoPoint GetFinishTarget(const GeoPoint& position) {
+  const int final_index = getFinalWaypoint();
+  if (final_index < 1 || !ValidTaskPointFast(final_index)) {
+    return position;
+  }
+
+  const GeoPoint center = GetTurnpointPosition(final_index);
+  const double radius = std::max(0.0, FinishRadius);
+
+  switch (FinishLine) {
+    case sector_type_t::CIRCLE: {
+      const double distance = center.Distance(position);
+      if (distance <= radius) {
+        // already inside the finish cylinder : remaining distance is zero
+        return position;
+      }
+      // closest point of the circle border, on the line joining the center
+      // to the reference position.
+      return center.Direct(center.Bearing(position), radius);
+    }
+    case sector_type_t::LINE: {
+      if (radius <= 0.0) {
+        return center;
+      }
+      // The finish line is centered on the waypoint and perpendicular to the
+      // inbound course (same layout as TaskRendererLine).
+      const double line_axis = AngleLimit360(Task[final_index].InBound + 90.0);
+
+      // local frame centered on the line : `along` is the coordinate along the
+      // line axis, clamped to the line segment.
+      double distance = 0.0;
+      double bearing = 0.0;
+      center.Reverse(position, bearing, distance);
+      const double rel = (bearing - line_axis) * DEG_TO_RAD;
+      const double along = std::clamp(distance * cos(rel), -radius, radius);
+
+      if (along >= 0.0) {
+        return center.Direct(line_axis, along);
+      }
+      return center.Direct(AngleLimit360(line_axis + 180.0), -along);
+    }
+    default:
+      // sector finish (or unknown type) : keep the current behavior
+      return center;
+  }
+}
+
+void UpdateAATFinishTarget(bool force) {
+  if (!UseAATTarget() || DoOptimizeRoute()) {
+    return;
+  }
+
+  const int final_index = getFinalWaypoint();
+  if (final_index < 1 || !ValidTaskPointFast(final_index)) {
+    return;
+  }
+
+  // The AAT task distance and the AAT target drawing must use the finish
+  // waypoint center (AAT rules). For a Race To Goal task, keep the finish zone
+  // boundary point as the planned target.
+  const GeoPoint target =
+      (gTaskType == task_type_t::AAT)
+          ? GetTurnpointPosition(final_index)
+          : GetFinishTarget(GetTurnpointTarget(final_index - 1));
+
+  const GeoPoint current{Task[final_index].AATTargetLat, Task[final_index].AATTargetLon};
+  const double min_move = std::max(100.0, FinishRadius * 0.01);
+  if (!force && current.Distance(target) < min_move) {
+    return;  // avoid useless updates, keep target steady
+  }
+
+  Task[final_index].AATTargetLat = target.latitude;
+  Task[final_index].AATTargetLon = target.longitude;
+  UpdateTargetAltitude(Task[final_index]);
+}
+
+double GetTaskDistanceToGoToFinishCenter(const GeoPoint& position) {
+  const int final_index = getFinalWaypoint();
+  if (final_index < 1 || !ValidTaskPointFast(final_index)) {
+    return 0.0;
+  }
+
+  const int active = std::max(0, ActiveTaskPoint);
+
+  // The final leg always ends at the finish waypoint center.
+  GeoPoint next = (active >= final_index) ? GetTurnpointPosition(final_index)
+                                          : GetTurnpointTarget(active);
+
+  double distance = (active > 0) ? position.Distance(next) : 0.0;
+
+  for (int i = active + 1; i <= final_index; ++i) {
+    const GeoPoint point = (i == final_index) ? GetTurnpointPosition(i)
+                                              : GetTurnpointTarget(i);
+    distance += next.Distance(point);
+    next = point;
+  }
+
+  return distance;
+}
+
+double GetTaskTotalDistanceToFinishCenter() {
+  const int final_index = getFinalWaypoint();
+  if (final_index < 1 || !ValidTaskPointFast(final_index)) {
+    return 0.0;
+  }
+
+  double distance = 0.0;
+  GeoPoint previous = GetTurnpointTarget(0);
+
+  for (int i = 1; i <= final_index; ++i) {
+    const GeoPoint point = (i == final_index) ? GetTurnpointPosition(i)
+                                              : GetTurnpointTarget(i);
+    distance += previous.Distance(point);
+    previous = point;
+  }
+
+  return distance;
+}
+
+GeoPoint GetStartLineTarget(const GeoPoint& position) {
+  // The start line is centered on the start waypoint and perpendicular to the
+  // outbound course (same layout as TaskRendererLine), half length StartRadius.
+  // We return the point of the start line that minimizes the total path
+  //   distance(position -> point) + distance(point -> next turnpoint).
+  const GeoPoint center = GetTurnpointPosition(0);
+  const double line_axis = AngleLimit360(Task[0].OutBound + 90.0);
+
+  // Local frame centered on the start line center:
+  //   s = coordinate along the line axis, w = signed distance to the line.
+  auto project = [&](const GeoPoint& p, double& s, double& w) {
+    double d = 0.0;
+    double brg = 0.0;
+    center.Reverse(p, brg, d);
+    const double rel = (brg - line_axis) * DEG_TO_RAD;
+    s = d * cos(rel);
+    w = d * sin(rel);
+  };
+
+  double sa = 0.0, wa = 0.0;  // current position (pilot)
+  project(position, sa, wa);
+
+  double sb = 0.0, wb = 0.0;  // next turnpoint
+  project(GetTurnpointTarget(1), sb, wb);
+
+  // For a point P = (t, 0) on the line, f(t) = |A-P| + |P-B| is convex in t,
+  // so the optimum over the segment is clamp(t_opt, [ -StartRadius, +StartRadius ]).
+  double t;
+  if (wa * wb <= 0.0) {
+    // A and B on opposite sides (or one on the line): the straight path A-B
+    // already crosses the line, so the optimum is that crossing point.
+    const double denom = wb - wa;
+    if (fabs(denom) > 1e-9) {
+      t = (sa * wb - wa * sb) / denom;
+    } else {
+      t = 0.5 * (sa + sb);  // both points on the line
+    }
+  } else {
+    // A and B on the same side: reflect B across the line (wb -> -wb); the
+    // optimum is where the straight path A-B' crosses the line.
+    t = (sa * wb + wa * sb) / (wa + wb);
+  }
+
+  // clamp to the line segment (half length is StartRadius)
+  if (t < -StartRadius) {
+    t = -StartRadius;
+  } else if (t > StartRadius) {
+    t = StartRadius;
+  }
+
+  if (t >= 0.0) {
+    return center.Direct(line_axis, t);
+  }
+  return center.Direct(AngleLimit360(line_axis + 180.0), -t);
 }
 
 sector_param GetTaskSectorParameter(int TskIdx) {
@@ -350,6 +527,211 @@ double FindInsideAATSectorRange(double latitude,
           max(1.0,t_distance))*2-1;
 }
 
+
+namespace {
+
+/**
+ * Return the extend (radius) of an AAT zone of task point `taskwaypoint`.
+ */
+double GetAATZoneRadius(int taskwaypoint) {
+  if (Task[taskwaypoint].AATType == sector_type_t::SECTOR) {
+    return Task[taskwaypoint].AATSectorRadius;
+  }
+  return Task[taskwaypoint].AATCircleRadius;
+}
+
+/**
+ * Find the part of the ray (position, bearing) which is inside the zone of
+ * task point `taskwaypoint` : the zone is entered at `d_enter` and left at
+ * `d_exit` (distance from position, in meter).
+ *
+ * Return false if the ray don't cross the zone at all.
+ */
+bool GetZoneRayCrossing(const GeoPoint& position, double bearing, int taskwaypoint,
+                        double& d_enter, double& d_exit) {
+
+  constexpr int samples = 32;
+
+  const GeoPoint center = GetTurnpointPosition(taskwaypoint);
+  const double max_distance = position.Distance(center) + GetAATZoneRadius(taskwaypoint);
+  const double step = max_distance / samples;
+
+  auto in_zone = [&](double distance) {
+    return InTurnSector({position.Direct(bearing, distance), 0}, taskwaypoint);
+  };
+
+  // coarse scan to find the first and last point of the ray inside the zone
+  double first = -1.0;
+  double last = -1.0;
+  for (int i = 0; i <= samples; ++i) {
+    const double distance = step * i;
+    if (in_zone(distance)) {
+      if (first < 0.0) {
+        first = distance;
+      }
+      last = distance;
+    }
+  }
+  if (first < 0.0) {
+    return false;
+  }
+
+  // refine boundaries (5 meter accuracy)
+  auto boundary = [&](double outside, double inside) {
+    for (int i = 0; i < 24 && fabs(inside - outside) > 5.0; ++i) {
+      const double middle = (outside + inside) / 2.0;
+      if (in_zone(middle)) {
+        inside = middle;
+      } else {
+        outside = middle;
+      }
+    }
+    return inside;
+  };
+
+  d_enter = boundary(std::max(0.0, first - step), first);
+  d_exit = boundary(last + step, last);
+
+  return true;
+}
+
+}  // namespace
+
+GeoPoint GetAATNeutralTarget(int taskwaypoint) {
+  const TASK_POINT& tp = Task[taskwaypoint];
+
+  double targetbearing = AngleLimit360(tp.Bisector + tp.AATTargetOffsetRadial);
+
+  double targetrange;
+  if (tp.AATType == sector_type_t::SECTOR) {
+    targetrange = ((tp.AATTargetOffsetRadius + 1.0) / 2.0);
+
+    double aatbisector = HalfAngle(tp.AATStartRadial, tp.AATFinishRadial);
+
+    if (fabs(AngleLimit180(aatbisector - targetbearing)) > 90) {
+      // bisector is going away from sector
+      targetbearing = Reciprocal(targetbearing);
+      targetrange = 1.0 - targetrange;
+    }
+    if (!AngleInRange(tp.AATStartRadial, tp.AATFinishRadial, targetbearing, true)) {
+      // Bisector is not within AAT sector, so
+      // choose the closest radial as the target line
+
+      if (fabs(AngleLimit180(tp.AATStartRadial - targetbearing)) <
+          fabs(AngleLimit180(tp.AATFinishRadial - targetbearing))) {
+        targetbearing = tp.AATStartRadial;
+      } else {
+        targetbearing = tp.AATFinishRadial;
+      }
+    }
+
+    targetrange *= tp.AATSectorRadius;
+  } else {
+    targetrange = tp.AATTargetOffsetRadius * tp.AATCircleRadius;
+  }
+
+  return GetTurnpointPosition(taskwaypoint).Direct(targetbearing, targetrange);
+}
+
+bool GetAATCourseTarget(const GeoPoint& position, int taskwaypoint, GeoPoint& target) {
+  if (taskwaypoint < 1 || !ValidTaskPointFast(taskwaypoint) ||
+      !ValidTaskPointFast(taskwaypoint + 1)) {
+    return false;  // last task point is not an AAT zone
+  }
+
+  const TASK_POINT& tp = Task[taskwaypoint];
+
+  // course of the aircraft : from previous target through current position,
+  // with the user radial offset (same convention as in sector optimization)
+  double qdist;
+  double course_bearing;
+  DistanceBearing(Task[taskwaypoint - 1].AATTargetLat,
+                  Task[taskwaypoint - 1].AATTargetLon,
+                  position.latitude, position.longitude,
+                  &qdist, &course_bearing);
+  course_bearing = AngleLimit360(course_bearing + tp.AATTargetOffsetRadial);
+
+  double d_enter = 0.0;
+  double d_exit = 0.0;
+  if (!GetZoneRayCrossing(position, course_bearing, taskwaypoint, d_enter, d_exit)) {
+    return false;  // current course don't cross the sector
+  }
+
+  // remaining task distance through a point of the sector
+  auto leg_distance = [&](double distance) {
+    const GeoPoint point = position.Direct(course_bearing, distance);
+    return DoubleLegDistance(taskwaypoint, point.longitude, point.latitude);
+  };
+
+  // keep the same remaining task distance as the neutral target, so the glider
+  // don't have to fly a dogleg to reach a target which is off his course.
+  constexpr double tolerance = 2.0;
+
+  const GeoPoint neutral = GetAATNeutralTarget(taskwaypoint);
+  const double reference = DoubleLegDistance(taskwaypoint, neutral.longitude, neutral.latitude);
+
+  double distance;
+  if (leg_distance(d_enter) >= reference - tolerance) {
+    // already too long before entering the sector : take the first point of it
+    distance = d_enter;
+  } else if (leg_distance(d_exit) <= reference + tolerance) {
+    // not long enough, even at the far edge of the sector
+    distance = d_exit;
+  } else {
+    // binary search of the point which have the reference distance
+    double lower = d_enter;
+    double upper = d_exit;
+    for (int i = 0; i < 24 && (upper - lower) > 5.0; ++i) {
+      const double middle = (lower + upper) / 2.0;
+      if (leg_distance(middle) < reference) {
+        lower = middle;
+      } else {
+        upper = middle;
+      }
+    }
+    distance = lower;  // stay on the "no dogleg" side
+  }
+
+  target = position.Direct(course_bearing, distance);
+  return true;
+}
+
+
+bool UpdateAATTargetFromCourse(const GeoPoint& position, int taskwaypoint) {
+  if (gTaskType != task_type_t::AAT) {
+    return false;
+  }
+  if (taskwaypoint < 1 || !ValidTaskPointFast(taskwaypoint) ||
+      !ValidTaskPointFast(taskwaypoint + 1)) {
+    return false;
+  }
+  if (Task[taskwaypoint].AATTargetLocked) {
+    return false;  // user set the target, don't move it
+  }
+
+  GeoPoint target;
+  if (!GetAATCourseTarget(position, taskwaypoint, target)) {
+    return false;
+  }
+
+  const GeoPoint current{Task[taskwaypoint].AATTargetLat, Task[taskwaypoint].AATTargetLon};
+
+  // don't move the target for nothing : avoid useless redraw and iso lines
+  // calculation, and keep the target steady for the pilot
+  const double min_move = std::max(100.0, GetAATZoneRadius(taskwaypoint) * 0.01);
+  if (current.Distance(target) < min_move) {
+    return false;
+  }
+
+  Task[taskwaypoint].AATTargetLat = target.latitude;
+  Task[taskwaypoint].AATTargetLon = target.longitude;
+  UpdateTargetAltitude(Task[taskwaypoint]);
+
+  TargetModified = true;
+  CalculateAATIsoLines();
+
+  return true;
+}
 
 double DoubleLegDistance(int taskwaypoint,
                          double longitude,

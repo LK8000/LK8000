@@ -53,11 +53,17 @@ bool TaskAltitudeRequired(NMEA_INFO *Basic, DERIVED_INFO *Calculated,
     if (UseAATTarget()) {
       w1lat = Task[i].AATTargetLat;
       w1lon = Task[i].AATTargetLon;
-      
-      // also use optimized finish point for PG optimized task.
+
       if (!isfinal || DoOptimizeRoute()) {
+        // intermediate leg, or optimized finish point for PG optimized task.
         w0lat = Task[i+1].AATTargetLat;
         w0lon = Task[i+1].AATTargetLon;
+      } else {
+        // final leg : use the point of the finish zone boundary closest to the
+        // previous target instead of the finish waypoint center.
+        const GeoPoint finish = GetFinishTarget({w1lat, w1lon});
+        w0lat = finish.latitude;
+        w0lon = finish.longitude;
       }
     }
     

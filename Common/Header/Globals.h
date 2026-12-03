@@ -645,7 +645,8 @@ GEXTERN TCHAR TeamFlarmCNTarget[4]; // CN of the glider to track
 GEXTERN int TeamFlarmIdTarget;    // FlarmId of the glider to track
 
 GEXTERN bool DisableAutoLogger;
-
+GEXTERN bool AATAutoOptimise;
+GEXTERN double LastAutoOptimiseTime;
 
 
 GEXTERN short TerrainContrast;
