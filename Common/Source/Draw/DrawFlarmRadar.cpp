@@ -29,10 +29,12 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <functional>
+#include <ranges>
 #include "Library/PolygonTransform.h"
 #include "Traffic/Common.h"
 #include "Screen/InclusiveOutlineRect.h"
-
+#include "Screen/LKSubSurface.h"
 
 extern POINT startScreen;
 
@@ -57,13 +59,9 @@ int RADAR_TURN = 90 ;            /* radar plane orientation             */
 #define HEIGHT_RANGE (300.0  )    /* max hight ifference above and below in meters */
 double ASYMETRIC_FACTOR = 0.7 ;     /* X center displacement               */
 double SPLITSCREEN_FACTOR = F_SIZE2 ;   /* % of top view window                */
-int bTrace = 1;
+int bTrace = ALL_TRACE;
 #define MIN_DIST_SCALE  0.1       /* minimum radar distance              */
 #define MAX_DIST_SCALE 25.0       /* maximum radar distance              */
-
-
-using std::min;
-using std::max;
 
 static int nEntrys=0;
 
@@ -137,16 +135,6 @@ void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,
     line[1].x = xmax;
     line[1].y = ymax;
 
-    // We always print the dashed vertical lines in the sideview.
-    // But we cannot print them in the topview, if available, when topology is also painted!
-    // Correction v6.2: screen is too cluttered with vertical lines on top view even without
-    // topology. 
-    // if ( IsMultiMapShared() && (Current_Multimap_SizeY>SIZE0) && IsMultimapTopology() ) {
-    if (1) {
-	ymin = Current_Multimap_TopRect.bottom;
-	line[0].y = ymin;
-    }
-
 #ifdef NO_DASH_LINES
     Surface.DrawLine(PEN_SOLID,1, line[0], line[1], color, rc);
 #else
@@ -160,12 +148,12 @@ void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,
       Surface.DrawText(textPos + RasterPoint(xmin, ymax), unit_text);
 
       if (pLabel && (xval + ticstep) > x_max) {
-        Surface.DrawText(xmin, ymax + textPos.y, pLabel);
+        Surface.DrawText(xmin + IBLSCALE(1), ymax + textPos.y, pLabel);
       }
     }
   }
 
-  for (xval=zero; xval> x_min; xval-= ticstep) {
+  for (xval = zero - ticstep; xval > x_min; xval -= ticstep) {
 
     xmin = (int)((xval-x_min)*xscale)+rc.left;
     ymin = rc.top;
@@ -175,13 +163,6 @@ void MapWindow::DrawXGrid(LKSurface& Surface, const RECT& rc, double ticstep,
     line[0].y = ymin;
     line[1].x = xmax;
     line[1].y = ymax;
-
-    // Dont print vertical lines on topview in v6.2. 
-    //if ( IsMultiMapShared() && (Current_Multimap_SizeY>SIZE0) && IsMultimapTopology() ) {
-    if (1) {
-	ymin = Current_Multimap_TopRect.bottom;
-	line[0].y = ymin;
-    }
 
 #ifdef NO_DASH_LINES
     Surface.DrawLine(PEN_SOLID,1, line[0], line[1], color, rc);
@@ -254,9 +235,8 @@ void MapWindow::DrawYGrid(LKSurface& Surface, const RECT& rc, double ticstep,
     }
   }
 
+  for (yval = zero - ticstep; yval >= y_min; yval -= ticstep) {
 
-  for (yval=zero; yval>= y_min; yval-= ticstep)
-  {
     xmin = rc.left;
     ymin = (int)((y_max-yval)*yscale)+rc.top;
     xmax = rc.right;
@@ -446,15 +426,15 @@ void RenderFlarmPlaneSideview(LKSurface& Surface, const RECT& rc,double fDist, d
 } //else !asp_heading_task
 
 
-
-//#define OWNPOS  // optional
-
-void MapWindow::LKDrawFlarmRadar(LKSurface& Surface, const RECT& rci)
+void MapWindow::LKDrawFlarmRadar(LKSurface& Surface, const PixelRect& rci)
 {
-PixelRect rc(rci); /* rectangle for sideview */
-PixelRect rct = rc;  /* rectangle for topview */
-rct.bottom = (long)((rc.bottom-rc.top  )*SPLITSCREEN_FACTOR); /* 2/3 for topview */
-rc.top     = rct.bottom;
+  PixelRect rc_side(rci); /* rectangle for sideview */
+  PixelRect rc_top(rci); /* rectangle for topview */
+
+  /* 2/3 for topview */
+  rc_top.bottom = rc_top.top + rci.GetHeight() * SPLITSCREEN_FACTOR;
+  rc_side.top = rc_top.bottom;
+
 static double fScaleFact = 5.0;
 auto iCircleSize    = IBLSCALE<PixelScalar>(4);
 auto iRectangleSize = IBLSCALE<PixelScalar>(4);
@@ -462,10 +442,6 @@ auto iRectangleSize = IBLSCALE<PixelScalar>(4);
 static short tscaler=0;
 static RECT PositionTopView[FLARM_MAX_TRAFFIC];
 static RECT PositionSideView[FLARM_MAX_TRAFFIC];
-#ifdef OWNPOS
-static RECT OwnPosTopView;
-static RECT OwnPosSideView;
-#endif
 int iTouchAreaSize = 45;
 LKPen   hOrangePen ;
 LKPen   hGreenPen ;
@@ -511,13 +487,6 @@ else
   hOrangePen.Create(PEN_SOLID, NIBLSCALE (1),RGB_LIGHTORANGE);
 }
 
-Surface.SetTextColor(rgbDrawColor);
-const auto hOldPen   = Surface.SelectObject(hDrawPen);
-const auto hOldBrush = Surface.SelectObject(hDrawBrush);
-
-/****************************************************************
- * clear background
- ****************************************************************/
 BOOL bFound = false;
 switch(LKevent)
 {
@@ -549,18 +518,10 @@ switch(LKevent)
 
   break;
   case LKEVENT_LONGCLICK:
-	if( PtInRect(&rct, startScreen))
-		bHeightScale	= false;
-	#ifdef OWNPOS
-	if( PtInRect(&OwnPosSideView, startScreen)||
-	    PtInRect(&OwnPosTopView, startScreen) )
-	{
-	  iFlarmDirection = 	(iFlarmDirection+1)%3;
-	}
-	else
-	#endif // OWNPOS
-	    for (int i=0; i < nEntrys; i++)
-		{
+    if (PtInRect(&rc_top, startScreen)) {
+      bHeightScale = false;
+    }
+    for (int i = 0; i < nEntrys; i++) {
 		  LKASSERT(i<FLARM_MAX_TRAFFIC);
 		  LKASSERT(aiSortArray[i]>=0 && aiSortArray[i]<FLARM_MAX_TRAFFIC);
 		  if( PtInRect(&PositionTopView[aiSortArray[i]], startScreen) ||
@@ -590,7 +551,7 @@ switch(LKevent)
     }
 #endif
 	if(!bFound)
-	  if( PtInRect(&rc, startScreen))
+	  if( PtInRect(&rc_side, startScreen))
 		bHeightScale	= !bHeightScale;
 
   break;
@@ -623,17 +584,18 @@ switch(iFlarmDirection)
 	case 2: {RADAR_TURN = 0 ; ASYMETRIC_FACTOR = 0.5 ; } break;
 }
 
-static double oldSplit = 0;
-  if(oldSplit != SPLITSCREEN_FACTOR)
-  {
-	oldSplit=SPLITSCREEN_FACTOR;
-//	SetSplitScreenSize(SPLITSCREEN_FACTOR);
-	rc.top     = (long)((double)(rci.bottom-rci.top  )*SPLITSCREEN_FACTOR);
-	rct.bottom = rc.top ;
+  static double oldSplit = 0;
+  if (oldSplit != SPLITSCREEN_FACTOR) {
+    oldSplit = SPLITSCREEN_FACTOR;
+    rc_top.bottom = rc_top.top + (rci.GetHeight() * SPLITSCREEN_FACTOR);
+    rc_side.top = rc_top.bottom;
   }
 
-/****************************************************************/
+  /****************************************************************/
 
+  Surface.SetTextColor(rgbDrawColor);
+  const auto hOldPen   = Surface.SelectObject(hDrawPen);
+  const auto hOldBrush = Surface.SelectObject(hDrawBrush);
 
 
 #define NUMAIRCRAFTPTS (std::size(AircraftTop))
@@ -671,8 +633,6 @@ BOOL bLandscape = true;
 double range = 1000; // km
 double GPSlat, GPSlon, GPSalt, GPSbrg ;
 double Planebrg =0.0 ;
-double fMaxHeight  ;
-double fMinHeight  ;
 double fx,fy;
 DiagrammStruct sDia;
 
@@ -687,9 +647,6 @@ DiagrammStruct sDia;
   DoTraffic(&DrawInfo,&DerivedDrawInfo);
 
   GPSalt =  DerivedDrawInfo.NavAltitude;
-
-  fMaxHeight = GPSalt;
-  fMinHeight = GPSalt;
 
   if (DoInit(MDI_FLARMRADAR)) {
 
@@ -741,6 +698,13 @@ DiagrammStruct sDia;
   }
 
 
+  /*******************************************************
+  * draw sky
+  *******************************************************/
+  if (bSideview && !IsDithered() && !bInvCol) {
+    RenderSky(Surface, rc_side, SKY_HORIZON_COL, SKY_SPACE_COL, GC_NO_COLOR_STEPS);
+  }
+
   /****************************************************************************************************
    * scale X axis
    ****************************************************************************************************/
@@ -748,17 +712,7 @@ DiagrammStruct sDia;
   sDia.fXMin = -fScaleFact*(1.0-ASYMETRIC_FACTOR)*10000.0;
   sDia.fXMax =  fScaleFact*(    ASYMETRIC_FACTOR)*10000.0;
   range =sDia.fXMax - sDia.fXMin ;
-  sDia.rc = rc;
-
-
-  /*******************************************************
-   * draw sky
-   *******************************************************/
-
-  if (!IsDithered()) {
-    if (!bInvCol)
-      RenderSky(Surface, rc, SKY_HORIZON_COL, SKY_SPACE_COL, GC_NO_COLOR_STEPS);
-  }
+  sDia.rc = rc_side;
 
 
   double xtick = 0.001;
@@ -777,8 +731,8 @@ DiagrammStruct sDia;
 
   if(xtick == 0.0) xtick = 1.0;
 
-  RECT rc34 = rc;
-  rc34.top += (rct.top-rct.bottom)/2;
+  RECT rc34 = rc_side;
+  rc34.top -= (rc_top.GetHeight() / 2);
 
   DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0,
             TextAlign::ABOVE_LEFT, rgbGridColor, &sDia,
@@ -796,10 +750,10 @@ double fFlarmAlt;
 double fFlarmDist;
 TCHAR lbuffer[50];
 
-LKASSERT( rct.right !=rct.left )
-double fRatio = (double)( rct.bottom-rct.top) / (double)( rct.right-rct.left);
+LKASSERT(rc_top.GetWidth() > 0);
+double fRatio = (double)rc_top.GetHeight() / (double)( rc_top.GetWidth());
 DiagrammStruct sTopDia;
-sTopDia.rc    = rct;
+sTopDia.rc    = rc_top;
 sTopDia.fXMin = sDia.fXMin;
 sTopDia.fXMax = sDia.fXMax;
 sTopDia.fYMin = -(sDia.fXMax-sDia.fXMin)/2 * fRatio;
@@ -807,12 +761,6 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
 
  int x_middle = DistanceToX  (0, &sTopDia); // (rct.right-rct.left)/2;
  int y_middle = HeightToY    (0, &sTopDia);//(rct.bottom-rct.top)/2;
-#ifdef OWNPOS
- OwnPosTopView.left   = x_middle-iTouchAreaSize;
- OwnPosTopView.right  = x_middle+iTouchAreaSize;
- OwnPosTopView.top    = y_middle-iTouchAreaSize;
- OwnPosTopView.bottom = y_middle+iTouchAreaSize;
-#endif
 
   /*******************************************************
    * draw radar circles
@@ -825,16 +773,16 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
     sDia.fXMax = sDia.fXMin + 1.0;
   }
 
-  const double fscale = Units::FromDistance((rct.right - rct.left) / (sDia.fXMax - sDia.fXMin));
+  const double fscale = Units::FromDistance((rc_top.GetWidth()) / (sDia.fXMax - sDia.fXMin));
   const int radius_tick = xtick * fscale;
 
-  const int max_x = std::max(rct.right - x_middle, x_middle - rct.left);
-  const int max_y = std::max(rct.bottom - y_middle, y_middle - rct.top);
+  const int max_x = std::max(rc_top.right - x_middle, x_middle - rc_top.left);
+  const int max_y = std::max(rc_top.bottom - y_middle, y_middle - rc_top.top);
   const int max_radius = sqrt(max_x * max_x + max_y * max_y);
 
 
   for (int radius = radius_tick; radius < max_radius; radius += radius_tick) {
-    Surface.DrawCircle(x_middle, y_middle, radius, rct, false);
+    Surface.DrawCircle(x_middle, y_middle, radius, rc_top, false);
   }
 
   // Borders in green not used in v6 for the flarm radar multimap page.
@@ -843,7 +791,7 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
   if ((max_radius / radius_tick) < 3) {
     Surface.SelectObject(hOrangePen);
     for (int radius = radius_tick / 2; radius < max_radius; radius += radius_tick) {
-      Surface.DrawCircle(x_middle, y_middle, radius, rct, false);
+      Surface.DrawCircle(x_middle, y_middle, radius, rc_top, false);
     }
   }
 
@@ -908,13 +856,8 @@ sTopDia.fYMax =  (sDia.fXMax-sDia.fXMin)/2 * fRatio;
      ***********************************************/
 bool bCenter = false;
 Surface.SelectObject(hDrawPen);
-if(SPLITSCREEN_FACTOR >0)
-{
-  for (int j=0; j<nEntrys; j++)
-  {
-    int i = aiSortArray[j];
-    LKASSERT(i>=0 && i<FLARM_MAX_TRAFFIC);
-    {
+if (SPLITSCREEN_FACTOR > 0) {
+  for (auto i : std::span(aiSortArray, nEntrys)) {
 	  /*************************************************************************
 	   * calculate positions
 	   *************************************************************************/
@@ -963,7 +906,7 @@ if(SPLITSCREEN_FACTOR >0)
 			Surface.Rectangle(x-iRectangleSize, y-iRectangleSize,x+iRectangleSize, y+iRectangleSize);
 			break;
 		  case LKT_ZOMBIE:
-			Surface.DrawCircle(x, y, iCircleSize, rct, true );
+			Surface.DrawCircle(x, y, iCircleSize, rc_top, true );
 			break;
 		  default:
             Flarm::Arrow(Surface, {x, y}, 1.7,
@@ -978,7 +921,7 @@ if(SPLITSCREEN_FACTOR >0)
 		    if (_tcslen(lbuffer)>0) {
 		      SIZE tsize;
               Surface.GetTextSize(lbuffer, &tsize);
-			  TextInBox(Surface, &rct, lbuffer,x+tscaler, y+tsize.cy/4, &displaymode, false);
+			  TextInBox(Surface, &rc_top, lbuffer,x+tscaler, y+tsize.cy/4, &displaymode, false);
             }
 			break;
 	      }
@@ -988,13 +931,12 @@ if(SPLITSCREEN_FACTOR >0)
 	      if(LKTraffic[i].Locked)
 	      {
                     #ifdef NO_DASH_LINES
-		    Surface.DrawLine(PEN_SOLID,2, (POINT){x_middle, y_middle},(POINT){ x, y} ,rgb_targetlinecol, rct );
+		    Surface.DrawLine(PEN_SOLID,2, (POINT){x_middle, y_middle},(POINT){ x, y} ,rgb_targetlinecol, rc_top );
                     #else
-		    Surface.DrawDashLine(4, (POINT){x_middle, y_middle},(POINT){ x, y} ,rgb_targetlinecol, rct );
+		    Surface.DrawDashLine(4, (POINT){x_middle, y_middle},(POINT){ x, y} ,rgb_targetlinecol, rc_top );
                     #endif
 	      }
 	    }
-      }
     }
   }
   /***********************************************
@@ -1012,211 +954,222 @@ if(SPLITSCREEN_FACTOR >0)
     }
   }
 
-  /****************************************************************
-   * clear background
-   ****************************************************************/
-  if(!bInvCol)
-    Surface.SelectObject(LKBrush_White);
-  else
-    Surface.SelectObject(LKBrush_Black);
-  Surface.SetTextColor(rgbDrawColor);
-  Surface.Rectangle(rc);
-  Surface.SelectObject(LKBrush_Hollow);
-  DrawXGrid(Surface, rc34, Units::FromDistance(xtick), xtick, 0,
-            TextAlign::ABOVE_LEFT, rgbGridColor, &sDia,
-            Units::GetDistanceName());
+  if (bSideview) {
+    // use subSurface for to clip drawing to the side view rectangle
+    LKSubSurface subSurface(Surface, rc_side.GetTopLeft(), rc_side.GetSize());
 
-  /*********************************************************************************
-   * Draw Y Grid
-   *********************************************************************************/
-  if(GPSalt < HEIGHT_RANGE)
-    fMaxHeight = HEIGHT_RANGE;
-  else
-	fMaxHeight = GPSalt;
-  fMinHeight = GPSalt;
-  for (int i=0; i<FLARM_MAX_TRAFFIC; i++)
-    if(LKTraffic[i].Status != LKT_EMPTY)
-    {
-	  fMaxHeight = max (fMaxHeight, LKTraffic[i].Altitude);
-	  fMinHeight = min (fMinHeight, LKTraffic[i].Altitude);
+    // set the drawing rectangle for the side view
+    PixelRect rc_draw_side({0, 0}, rc_side.GetSize());
+    sDia.rc = rc_draw_side;
+    const int x_middle_side = DistanceToX(0, &sDia);
+
+    subSurface.SetTextColor(rgbDrawColor);
+    ScopeSelectObject scopeBrush(subSurface, LKBrush_Hollow);
+    /*********************************************************************************
+     * Draw Y Grid
+     *********************************************************************************/
+
+    if (HEIGHT_RANGE * fHeigtScaleFact > 4000.0) {
+      fHeigtScaleFact /= ZOOMFACTOR;
     }
 
+    if (HEIGHT_RANGE * fHeigtScaleFact < 100.0) {
+      fHeigtScaleFact *= ZOOMFACTOR;
+    }
 
+    sDia.fYMin = std::max(-GPSalt, -HEIGHT_RANGE * fHeigtScaleFact);
+    sDia.fYMax = HEIGHT_RANGE * fHeigtScaleFact;
 
-  if(HEIGHT_RANGE* fHeigtScaleFact > 4000.0 )
-	  fHeigtScaleFact /=ZOOMFACTOR;
+    double ytick = 10.0;
+    double fHeight = (sDia.fYMax - sDia.fYMin);
+    if (fHeight > 50.0) {
+      ytick = 50.0;
+    }
+    if (fHeight > 100.0) {
+      ytick = 100.0;
+    }
+    if (fHeight > 500.0) {
+      ytick = 200.0;
+    }
+    if (fHeight > 1000.0) {
+      ytick = 500.0;
+    }
+    if (fHeight > 2000.0) {
+      ytick = 1000.0;
+    }
+    if (fHeight > 4000.0) {
+      ytick = 2000.0;
+    }
+    if (fHeight > 8000.0) {
+      ytick = 4000.0;
+    }
+    if (Units::GetAltitudeUnit() == unFeet) {
+      ytick = ytick * 4.0;
+    }
 
-  if(HEIGHT_RANGE* fHeigtScaleFact < 100.0 )
-	  fHeigtScaleFact *=ZOOMFACTOR;
-
-
-  sDia.fYMin *= fHeigtScaleFact;
-  sDia.fYMin = max(-GPSalt, -HEIGHT_RANGE*fHeigtScaleFact);
-  sDia.fYMax =HEIGHT_RANGE* fHeigtScaleFact;
-
-
-
-  double  ytick = 10.0;
-  double  fHeight = (sDia.fYMax-sDia.fYMin);
-  if (fHeight >50.0) ytick = 50.0;
-  if (fHeight >100.0) ytick = 100.0;
-  if (fHeight >500.0) ytick = 200.0;
-  if (fHeight >1000.0) ytick = 500.0;
-  if (fHeight >2000.0) ytick = 1000.0;
-  if (fHeight >4000.0) ytick = 2000.0;
-  if (fHeight >8000.0) ytick = 4000.0;
-  if(Units::GetAltitudeUnit() == unFeet)
-	 ytick = ytick * 4.0;
- // sDia.rc = rc34;
-  if(bSideview)
-  {
-    DrawYGrid(Surface, rc, Units::FromAltitude(ytick), ytick, 0,
+    DrawYGrid(subSurface, rc_draw_side, Units::FromAltitude(ytick), ytick, 0,
               TextAlign::UNDER_RIGHT, rgbGridColor, &sDia,
               Units::GetAltitudeName());
-  }
 
-/*************************************************************************
- * sideview
- *************************************************************************/
-  std::ranges::sort(std::span(aiSortArray, nEntrys), [](int a, int b) {
-    return asFLARMPos[a].fy < asFLARMPos[b].fy;
-  });
+    /*************************************************************************
+     * sideview
+     *************************************************************************/
+    std::ranges::sort(std::span(aiSortArray, nEntrys), [](int a, int b) {
+      return asFLARMPos[a].fy < asFLARMPos[b].fy;
+    });
 
-/***********************************************
- * FLARM object loop
- ***********************************************/
-if(bSideview)
-{
-  bCenter = false;
-  for (int j=0; j<nEntrys; j++)
-  {
-    LKASSERT(j<FLARM_MAX_TRAFFIC);
-    int i = aiSortArray[j];
-    LKASSERT(i>=0 && i<FLARM_MAX_TRAFFIC);
+    /***********************************************
+     * FLARM object loop
+     ***********************************************/
+    bCenter = false;
+    const auto sideOffset = rc_side.GetTopLeft();
+    for (int j = 0; j < nEntrys; j++) {
+      int i = aiSortArray[j];
+      const auto& flarmPos = asFLARMPos[i];
+      const auto& traffic = LKTraffic[i];
 
-	/*************************************************************************
-	 * calculate positions
-	 *************************************************************************/
-	fx = asFLARMPos[i].fx;
-	fy = asFLARMPos[i].fy;
-	fFlarmAlt = asFLARMPos[i].fAlt;
-	int x  = DistanceToX(fx, &sTopDia);
-	int hy = HeightToY  (fFlarmAlt, &sDia);
-	PositionSideView[i].left   = x  - iTouchAreaSize;
-	PositionSideView[i].right  = x  + iTouchAreaSize;
-	PositionSideView[i].top    = hy - iTouchAreaSize;
-	PositionSideView[i].bottom = hy + iTouchAreaSize;
-	TextInBoxMode_t displaymode = {};
-	displaymode.NoSetFont = true;
-	displaymode.Border = true;
+      /*************************************************************************
+        * calculate positions
+        *************************************************************************/
+      fx = flarmPos.fx;
+      fy = flarmPos.fy;
+      fFlarmAlt = flarmPos.fAlt;
+      int x = DistanceToX(fx, &sDia);
+      int hy = HeightToY(fFlarmAlt, &sDia);
+      PositionSideView[i] = {0, 0, 0, 0};
+      TextInBoxMode_t displaymode = {};
+      displaymode.NoSetFont = true;
+      displaymode.Border = true;
 
-  if (sDia.IsInside(fx, fFlarmAlt)) /* in sight ? */
-	{
-	  if(bCenter == false)
-		if(fy < 0 )
-		{
-		  bCenter = true;
-		  Surface.SelectObject(hDrawBrush);
-		  Surface.SelectObject(hDrawPen);
-		  RenderFlarmPlaneSideview(Surface, rc,0 , 0,RADAR_TURN+Planebrg, &sDia , fPlaneSize);
-		}
-	  /*************************************************************************
-	   * get the climb color
-	   *************************************************************************/
-    Surface.SelectObject(Flarm::Brush(asFLARMPos[i].BrushIdx));
-	  Surface.SelectObject(hDrawPen);
-	  /*************************************************************************
-	   * draw side view
-	   *************************************************************************/
-	  switch (LKTraffic[i].Status) { // 100321
-		case LKT_GHOST:
-			Surface.Rectangle(x-iRectangleSize,hy-iRectangleSize,x+iRectangleSize,hy+iRectangleSize);
-			break;
-		case LKT_ZOMBIE:
-			Surface.DrawCircle(x, hy, iCircleSize, rc, true );
-			break;
-		default:
-			RenderFlarmPlaneSideview(Surface,   rc, fx,  fFlarmAlt, asFLARMPos[i].fFlarmBearing , &sDia , fPlaneSize/*1.0 - cos(fDistBearing*DEG_TO_RAD)/4*/);
-			break;
-	  }
-    
-	  Flarm::Label(lbuffer, LKTraffic[i]);
+      if (sDia.IsInside(fx, fFlarmAlt)) { /* in sight ? */
+        PositionSideView[i] = {
+          sideOffset.x + x - iTouchAreaSize,
+          sideOffset.y + hy - iTouchAreaSize,
+          sideOffset.x + x + iTouchAreaSize,
+          sideOffset.y + hy + iTouchAreaSize
+        };
+        if (bCenter == false && fy < 0) {
+          bCenter = true;
+          subSurface.SelectObject(hDrawBrush);
+          subSurface.SelectObject(hDrawPen);
+          RenderFlarmPlaneSideview(subSurface, rc_side, 0, 0,
+                                   RADAR_TURN + Planebrg, &sDia, fPlaneSize);
+        }
+        /*************************************************************************
+          * get the climb color
+          *************************************************************************/
+        subSurface.SelectObject(Flarm::Brush(flarmPos.BrushIdx));
+        subSurface.SelectObject(hDrawPen);
+        /*************************************************************************
+          * draw side view
+          *************************************************************************/
+        switch (traffic.Status) {  // 100321
+          case LKT_GHOST:
+            subSurface.Rectangle(x - iRectangleSize,
+                                 hy - iRectangleSize,
+                                 x + iRectangleSize,
+                                 hy + iRectangleSize);
+            break;
+          case LKT_ZOMBIE:
+            subSurface.DrawCircle(x, hy, iCircleSize, true);
+            break;
+          default:
+            RenderFlarmPlaneSideview(
+                subSurface, rc_draw_side, fx, fFlarmAlt,
+                flarmPos.fFlarmBearing, &sDia,
+                fPlaneSize /*1.0 - cos(fDistBearing*DEG_TO_RAD)/4*/);
+            break;
+        }
 
-	  Surface.SetBackgroundTransparent();
-	  if (_tcslen(lbuffer)>0) {
-  	  SIZE tsize;
-  	  Surface.GetTextSize(lbuffer, &tsize);
-      TextInBox(Surface, &rc, lbuffer, x + tscaler, hy + tsize.cy / 4, &displaymode, false);
+        Flarm::Label(lbuffer, traffic);
+
+        subSurface.SetBackgroundTransparent();
+        if (_tcslen(lbuffer) > 0) {
+          SIZE tsize;
+          subSurface.GetTextSize(lbuffer, &tsize);
+          TextInBox(subSurface, &rc_draw_side, lbuffer, x + tscaler,
+                    hy + tsize.cy / 4, &displaymode, false);
+        }
+        /*********************************************
+          * draw lines to target if target selected
+          */
+        if (traffic.Locked) {
+          int h0 = HeightToY(0, &sDia);
+#ifdef NO_DASH_LINES
+          subSurface.DrawLine(PEN_SOLID, 2, (POINT){x_middle_side, h0},
+                              (POINT){x, hy}, rgb_targetlinecol,
+                              rc_draw_side);
+#else
+          subSurface.DrawDashLine(4, (POINT){x_middle_side, h0}, (POINT){x, hy},
+                                  rgb_targetlinecol, rc_draw_side);
+#endif
+        }
+      }
     }
-	  /*********************************************
-	   * draw lines to target if target selected
-	   */
-	  if(LKTraffic[i].Locked)
-	  {
-		int  h0 = HeightToY(0,&sDia);
-                #ifdef NO_DASH_LINES
-		Surface.DrawLine(PEN_SOLID, 2, (POINT){x_middle,       h0},(POINT){ x, hy} ,rgb_targetlinecol, rc );
-                #else
-		Surface.DrawDashLine(4, (POINT){x_middle,       h0},(POINT){ x, hy} ,rgb_targetlinecol, rc );
-                #endif
-	  }
-	}
+    /*************************************************************************
+     * draw own plane position
+     *************************************************************************/
+    subSurface.SelectObject(hDrawBrush);
+    if (!bCenter) {
+      RenderFlarmPlaneSideview(subSurface, rc_draw_side, 0, 0,
+                                RADAR_TURN + Planebrg, &sDia, fPlaneSize);
+    }
+
+    /*****************************************
+     * draw sideview frame
+     *****************************************/
+    subSurface.SelectObject(hGreenPen);
+    subSurface.SelectObject(LKBrush_Hollow);
+    subSurface.Rectangle(InclusiveOutlineRect(rc_draw_side, ScreenThinSize));
   }
-  /*************************************************************************
-   * draw own plane position
-   *************************************************************************/
-  Surface.SelectObject(hDrawBrush);
-  #ifdef OWNPOS
-  OwnPosSideView.left   = x_middle-iTouchAreaSize;
-  OwnPosSideView.right  = x_middle+iTouchAreaSize;
-  OwnPosSideView.top    = HeightToY(0,&sDia)-iTouchAreaSize;
-  OwnPosSideView.bottom = HeightToY(0,&sDia)+iTouchAreaSize;
-  #endif
-
-  if(!bCenter)
-    RenderFlarmPlaneSideview( Surface, rc,0 , 0,RADAR_TURN+Planebrg, &sDia , fPlaneSize);
-
-  /*****************************************
-   * draw sideview frame
-   *****************************************/
-  Surface.SelectObject(hGreenPen);
-  Surface.SelectObject(LKBrush_Hollow);
-  Surface.Rectangle(InclusiveOutlineRect(rc, ScreenThinSize));
-}
+  else {
+    std::ranges::fill(PositionSideView, RECT{0, 0, 0, 0});
+  }
 
   const LKIcon* pBmpTemp = NULL;
 
   /********************************************************
    * draw trace icon
    ********************************************************/
-  switch(bTrace)
-  {
+  switch (bTrace) {
     default:
-    case 0:  pBmpTemp = &hNoTrace; break; //  no trace
-    case 1:  pBmpTemp = &hFullTrace; break; //  climb/sink trace
-    case 2:  pBmpTemp = &hClimbTrace; break; //  climb trace
+    case IM_NO_TRACE:  //  no trace
+      pBmpTemp = &hNoTrace;
+      break;
+    case ALL_TRACE:  //  climb/sink trace
+      pBmpTemp = &hFullTrace;
+      break;
+    case IM_POS_TRACE_ONLY:  //  climb trace
+      pBmpTemp = &hClimbTrace;
+      break;
   }
-  if(pBmpTemp) {
-    pBmpTemp->Draw(Surface, rci.left+NIBLSCALE(5),rci.top+TOPLIMITER, NIBLSCALE(22), NIBLSCALE(22));
+  if (pBmpTemp) {
+    pBmpTemp->Draw(Surface, rci.left + NIBLSCALE(5), rci.top + TOPLIMITER,
+                   NIBLSCALE(22), NIBLSCALE(22));
   }
-
 
   /********************************************************
    * draw head up/right icon
    ********************************************************/
-  switch(iFlarmDirection)
-  {
+  switch (iFlarmDirection) {
     default:
-    case 0:  pBmpTemp = &hHeadUp ; break; //     "Head Up"
-    case 1:  pBmpTemp = &hNorthUp; break; //      Head Right"
-    case 2:  pBmpTemp = &hHeadRight ; break; //     "Head Up"
+    case 0:
+      pBmpTemp = &hHeadRight;
+      break;
+    case 1:
+      pBmpTemp = &hHeadUp;
+      break;
+    case 2:
+      pBmpTemp = &hNorthUp;
+      break;
   }
-  if(pBmpTemp) {
-     pBmpTemp->Draw(Surface, rci.right-NIBLSCALE(27),	rci.top+TOPLIMITER,	NIBLSCALE(22), NIBLSCALE(22));
+  if (pBmpTemp) {
+    pBmpTemp->Draw(Surface, rci.right - NIBLSCALE(27), rci.top + TOPLIMITER,
+                   NIBLSCALE(22), NIBLSCALE(22));
   }
 
   if (bHeightScale) {
-    DrawSelectionFrame(Surface, rc);
+    DrawSelectionFrame(Surface, rc_side);
   }
 
 Surface.SelectObject(hfOldFont);
@@ -1249,7 +1202,7 @@ void MapWindow::DrawFlarmObjectTrace(LKSurface& Surface, double fZoom, DiagrammS
   static ScreenDeclutterGrid trace_declutter;
 
   const unsigned cell_px = std::max(3u * iTraceDotSize, 1u);
-  trace_declutter.BeginFrame(pDia->rc, {cell_px, cell_px});
+  trace_declutter.BeginFrame(PixelRect(pDia->rc), {cell_px, cell_px});
 
   for (auto& trace : DrawInfo.FLARM_Trace) {
     if ((bTrace == IM_POS_TRACE_ONLY) && (trace.Vario <= 0)) {

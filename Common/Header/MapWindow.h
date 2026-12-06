@@ -680,7 +680,7 @@ class MapWindow {
   static void RenderAirspace(LKSurface& Surface, const RECT& rc);
   static void DrawVisualGlide (LKSurface& Surface, const DiagrammStruct& sDia);
   static short GetVisualGlidePoints(unsigned short numslots );
-  static void LKDrawFlarmRadar(LKSurface& Surface, const RECT& rci);
+  static void LKDrawFlarmRadar(LKSurface& Surface, const PixelRect& rci);
   static void LKDrawMultimap_Example(LKSurface& Surface, const RECT& rci);
   static void LKDrawMultimap_Asp(LKSurface& Surface, const RECT& rci);
   static void LKDrawMultimap_Radar(LKSurface& Surface, const RECT& rci);

@@ -9,7 +9,7 @@
 #include "MapWindow.h"
 
 void MapWindow::LKDrawMultimap_Radar(LKSurface& Surface, const RECT& rc) {
-  RECT frc = rc;
+  PixelRect frc(rc);
   frc.bottom -= GetBottomBarSize();
   LKDrawFlarmRadar(Surface, frc);
 }
