@@ -121,14 +121,14 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   if (settings::read(sname, svalue, szRegistryAircraftType, AircraftType_Config)) return;
 
   if (settings::read(sname, svalue, szRegistryAirfieldFile, szAirfieldFile)) {
-    RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szAirfieldFile);
+    RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szAirfieldFile);
     RemoveFilePathPrefix(_T(LKD_WAYPOINTS), szAirfieldFile);
     return;
   }
 
   for (unsigned int i = 0; i < NO_AS_FILES; i++) {
     if (settings::read(sname, svalue, szRegistryAirspaceFile[i], szAirspaceFile[i])) {
-      RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szAirspaceFile[i]);
+      RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szAirspaceFile[i]);
       RemoveFilePathPrefix(_T(LKD_AIRSPACES), szAirspaceFile[i]);
       return;
     }
@@ -308,7 +308,7 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   }
 
   if (settings::read(sname, svalue, szRegistryInputFile, szInputFile)) {
-    RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szInputFile);
+    RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szInputFile);
     RemoveFilePathPrefix(_T(LKD_CONF), szInputFile);
     return;
   }
@@ -367,7 +367,7 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   if (settings::read(sname, svalue, szRegistryLoggerShort, LoggerShortName)) return;
   if (settings::read(sname, svalue, szRegistryMapBox, MapBox)) return;
   if (settings::read(sname, svalue, szRegistryMapFile, szMapFile)) {
-    RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szMapFile);
+    RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szMapFile);
     RemoveFilePathPrefix(_T(LKD_MAPS), szMapFile);
     return;
   }
@@ -389,7 +389,7 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   if (settings::read(sname, svalue, szRegistryGliderSymbol, GliderSymbol)) return;
   if (settings::read(sname, svalue, szRegistryPilotName, PilotName_Config)) return;
   if (settings::read(sname, svalue, szRegistryPolarFile, szPolarFile)) {
-    RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szPolarFile);
+    RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szPolarFile);
     RemoveFilePathPrefix(_T(LKD_POLARS), szPolarFile);
     RemoveFilePathPrefix(_T(LKD_SYS_POLAR), szPolarFile);
     return;
@@ -570,7 +570,7 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   if (settings::read(sname, svalue, szRegistryTerrainContrast, TerrainContrast)) return;
 
   if (settings::read(sname, svalue, szRegistryTerrainFile, szTerrainFile)) {
-    RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szTerrainFile);
+    RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szTerrainFile);
     RemoveFilePathPrefix(_T(LKD_MAPS), szTerrainFile);
     return;
   }
@@ -603,7 +603,7 @@ void LKParseProfileString(const char *sname, const char *svalue) {
 
   for (unsigned int i = 0; i < NO_WP_FILES; i++) {
     if (settings::read(sname, svalue, szRegistryWayPointFile[i], szWaypointFile[i])) {
-      RemoveFilePathPrefix(_T("%LOCAL_PATH%"), szWaypointFile[i]);
+      RemoveFilePathPrefix(_T(R"(%LOCAL_PATH%)"), szWaypointFile[i]);
       RemoveFilePathPrefix(_T(LKD_WAYPOINTS), szWaypointFile[i]);
       return;
     }
