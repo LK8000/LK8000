@@ -12,6 +12,8 @@
 #ifndef _calc_task_h_
 #define _calc_task_h_
 
+#include "NMEA/Info.h"
+
 
 extern void AddAATPoint(NMEA_INFO *Basic, DERIVED_INFO *Calculated, int taskwaypoint);
 extern double AATCloseBearing(NMEA_INFO *Basic, DERIVED_INFO *Calculated);
