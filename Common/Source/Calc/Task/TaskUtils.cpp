@@ -544,99 +544,144 @@ double GetAATZoneRadius(int taskwaypoint) {
 }
 
 /**
- * Find the part(s) of the ray (position, bearing) which are inside the zone of
- * task point `taskwaypoint`. Each connected part is returned as an
- * (entry, exit) pair of distances from `position` (in meter).
- *
- * Return false if the ray don't cross the zone at all.
+ * Remaining task distance through a point `p` of the AAT zone of `taskwaypoint`:
+ *   distance(previous target -> p) + distance(p -> next target).
+ * This is exactly the value represented by the AAT iso-lines (blue arcs).
  */
-bool GetZoneRayCrossing(const GeoPoint& position, double bearing, int taskwaypoint,
-                        std::vector<std::pair<double, double>>& intervals) {
+double AATThroughDistance(int taskwaypoint, const GeoPoint& p) {
+  return DoubleLegDistance(taskwaypoint, p.longitude, p.latitude);
+}
 
-  intervals.clear();
+/**
+ * Gradient of AATThroughDistance() at `p`, east/north components (per meter).
+ * A small finite difference works for any zone shape.
+ */
+void AATThroughGradient(int taskwaypoint, const GeoPoint& p, double& gE, double& gN) {
+  constexpr double eps = 5.0;
+  const double f0 = AATThroughDistance(taskwaypoint, p);
+  gE = (AATThroughDistance(taskwaypoint, p.Direct(90.0, eps)) - f0) / eps;
+  gN = (AATThroughDistance(taskwaypoint, p.Direct(0.0, eps)) - f0) / eps;
+}
 
-  const GeoPoint center = GetTurnpointPosition(taskwaypoint);
+/**
+ * Move `p` along the gradient of AATThroughDistance() to the nearest point where
+ * the remaining task distance equals `reference`, i.e. back onto the iso-line.
+ * `max_step` bounds the correction so it stays local.
+ */
+GeoPoint AATReproject(int taskwaypoint, const GeoPoint& p, double reference, double max_step) {
+  double gE = 0.0;
+  double gN = 0.0;
+  AATThroughGradient(taskwaypoint, p, gE, gN);
+  const double gn = sqrt(gE * gE + gN * gN);
+  if (gn < 1e-9) {
+    return p;
+  }
+  const double bearing = AngleLimit360(RAD_TO_DEG * atan2(gE, gN));
+  auto along = [&](double s) {
+    return (s >= 0.0) ? p.Direct(bearing, s)
+                      : p.Direct(AngleLimit360(bearing + 180.0), -s);
+  };
+  double lo = -max_step;
+  double hi = max_step;
+  if (AATThroughDistance(taskwaypoint, along(lo)) > reference) {
+    return along(lo);
+  }
+  if (AATThroughDistance(taskwaypoint, along(hi)) < reference) {
+    return along(hi);
+  }
+  for (int i = 0; i < 12; ++i) {
+    const double middle = (lo + hi) / 2.0;
+    if (AATThroughDistance(taskwaypoint, along(middle)) < reference) {
+      lo = middle;
+    } else {
+      hi = middle;
+    }
+  }
+  return along((lo + hi) / 2.0);
+}
+
+/**
+ * Points where the iso-line (AATThroughDistance == reference) crosses the zone
+ * boundary of `taskwaypoint`. These are the ends of the visible blue arc(s) and
+ * are used as seeds to trace the iso-line, including when it is split into
+ * several disconnected parts (non convex shape, or iso-line wider than the zone).
+ */
+void AATIsoLineBoundaryPoints(int taskwaypoint, double reference, std::vector<GeoPoint>& out) {
+  out.clear();
+
+  const TASK_POINT& tp = Task[taskwaypoint];
   const double radius = GetAATZoneRadius(taskwaypoint);
   if (radius <= 0.0) {
-    return false;
+    return;
   }
+  const GeoPoint center = GetTurnpointPosition(taskwaypoint);
+  const double r = std::max(1.0, radius - 0.5);  // keep strictly inside the zone
+  const bool is_sector = (tp.AATType == sector_type_t::SECTOR);
 
-  // Conservative bounds of the ray/zone intersection, valid on the sphere : the
-  // zone is included in the circle of `radius` around the turnpoint, so a point
-  // of the ray at `t` meter from `position` can only be inside the zone when
-  //   |t - center_distance| < radius      (triangle inequality)
-  // Using this geographic bound (instead of a planar cross-track distance)
-  // can't reject a valid crossing, the real membership is then verified with
-  // InTurnSector() for every sample.
-  const double center_distance = position.Distance(center);
-  const double scan_start = std::max(0.0, center_distance - radius);
-  const double scan_end = center_distance + radius;
-  const double scan_length = scan_end - scan_start;
-
-  auto in_zone = [&](double distance) {
-    return InTurnSector({position.Direct(bearing, distance), 0}, taskwaypoint);
+  // Scan an ordered series of boundary points and bisect every crossing of the
+  // iso-line; the crossing point (inside the zone) is appended to `out`.
+  auto scan = [&](const std::vector<GeoPoint>& series) {
+    if (series.size() < 2) {
+      return;
+    }
+    double prev = AATThroughDistance(taskwaypoint, series.front()) - reference;
+    for (size_t i = 1; i < series.size(); ++i) {
+      const double cur = AATThroughDistance(taskwaypoint, series[i]) - reference;
+      if ((prev <= 0.0) != (cur <= 0.0)) {
+        GeoPoint a = series[i - 1];
+        GeoPoint b = series[i];
+        double va = prev;
+        for (int k = 0; k < 26; ++k) {
+          const GeoPoint m{(a.latitude + b.latitude) / 2.0,
+                           (a.longitude + b.longitude) / 2.0};
+          const double vm = AATThroughDistance(taskwaypoint, m) - reference;
+          if ((va <= 0.0) == (vm <= 0.0)) {
+            a = m;
+            va = vm;
+          } else {
+            b = m;
+          }
+        }
+        out.push_back(a);
+      }
+      prev = cur;
+    }
   };
 
-  // Sampling step : the zone bounding circle span at most 2*radius along the
-  // ray. For a sector, the bearing from the turnpoint change fastest near the
-  // circle border, so a step based on the sector opening keep a thin sector
-  // from slipping between two samples.
-  double step = scan_length / 32.0;
-  if (Task[taskwaypoint].AATType == sector_type_t::SECTOR) {
-    const double opening = AngleLimit360(Task[taskwaypoint].AATFinishRadial -
-                                         Task[taskwaypoint].AATStartRadial);
-    if (opening > 0.0 && opening < 360.0) {
-      const double sector_step =
-          std::max(radius * opening * DEG_TO_RAD / 2.0, radius / 64.0);
-      step = std::min(step, sector_step);
-    }
-  }
-  int samples = static_cast<int>(scan_length / step) + 1;
-  samples = std::clamp(samples, 32, 2048);
-  step = scan_length / samples;
-
-  // refine a boundary (5 meter accuracy), `outside` must be outside the zone
-  // and `inside` inside it.
-  auto boundary = [&](double outside, double inside) {
-    for (int i = 0; i < 24 && fabs(inside - outside) > 5.0; ++i) {
-      const double middle = (outside + inside) / 2.0;
-      if (in_zone(middle)) {
-        inside = middle;
-      } else {
-        outside = middle;
+  // outer boundary (arc of the cylinder, or of the sector)
+  {
+    const int n = is_sector ? 180 : 360;
+    std::vector<GeoPoint> arc;
+    arc.reserve(n + 1);
+    if (is_sector) {
+      const double start = tp.AATStartRadial;
+      const double span = AngleLimit360(tp.AATFinishRadial - tp.AATStartRadial);
+      for (int i = 0; i <= n; ++i) {
+        arc.push_back(center.Direct(AngleLimit360(start + span * i / n), r));
+      }
+    } else {
+      for (int i = 0; i <= n; ++i) {
+        arc.push_back(center.Direct(AngleLimit360(360.0 * i / n), r));
       }
     }
-    return inside;
-  };
+    scan(arc);
+  }
 
-  // scan the ray, splitting it into connected in-zone intervals
-  bool inside_prev = false;
-  double run_start = 0.0;
-  for (int i = 0; i <= samples; ++i) {
-    const double distance = scan_start + step * i;
-    const bool inside = in_zone(distance);
-
-    if (inside && !inside_prev) {
-      // entering the zone : refine the entry between the previous (outside)
-      // sample and this one. At the scan start there is no previous sample.
-      run_start = (i == 0) ? scan_start
-                           : boundary(scan_start + step * (i - 1), distance);
-    } else if (!inside && inside_prev) {
-      // leaving the zone : refine the exit between this (outside) sample and
-      // the previous one, then close the interval.
-      intervals.emplace_back(run_start,
-                             boundary(distance, scan_start + step * (i - 1)));
+  // radial edges of a sector
+  if (is_sector) {
+    constexpr int n = 64;
+    std::vector<GeoPoint> edge;
+    edge.reserve(n + 1);
+    for (int i = 0; i <= n; ++i) {
+      edge.push_back(center.Direct(tp.AATStartRadial, r * i / n));
     }
-    inside_prev = inside;
+    scan(edge);
+    edge.clear();
+    for (int i = 0; i <= n; ++i) {
+      edge.push_back(center.Direct(tp.AATFinishRadial, r * i / n));
+    }
+    scan(edge);
   }
-
-  if (inside_prev) {
-    // the last sample is still inside : close the interval at the scan end
-    intervals.emplace_back(run_start,
-                           boundary(scan_end + step, scan_start + step * samples));
-  }
-
-  return !intervals.empty();
 }
 
 }  // namespace
@@ -683,117 +728,137 @@ bool GetAATCourseTarget(const GeoPoint& position, int taskwaypoint, GeoPoint& ta
     return false;  // last task point is not an AAT zone
   }
 
-  const TASK_POINT& tp = Task[taskwaypoint];
-
-  // course of the aircraft : from previous target through current position,
-  // with the user radial offset (same convention as in sector optimization)
-  double qdist;
-  double course_bearing;
-  DistanceBearing(Task[taskwaypoint - 1].AATTargetLat,
-                  Task[taskwaypoint - 1].AATTargetLon,
-                  position.latitude, position.longitude,
-                  &qdist, &course_bearing);
-  course_bearing = AngleLimit360(course_bearing + tp.AATTargetOffsetRadial);
-
-  std::vector<std::pair<double, double>> intervals;
-  if (!GetZoneRayCrossing(position, course_bearing, taskwaypoint, intervals) ||
-      intervals.empty()) {
-    return false;  // current course don't cross the sector, keep neutral target
+  const double zone_radius = GetAATZoneRadius(taskwaypoint);
+  if (zone_radius <= 0.0) {
+    return false;
   }
 
-  // remaining task distance through a point of the sector
-  auto leg_distance = [&](double distance) {
-    const GeoPoint point = position.Direct(course_bearing, distance);
-    return DoubleLegDistance(taskwaypoint, point.longitude, point.latitude);
+  // Reference level = remaining task distance of the neutral (bisector) target.
+  // The placed target must stay on that iso-line (the "blue arc") so no task
+  // distance is lost. Among all points of the iso-line that lie inside the zone
+  // we pick the one minimizing
+  //     distance(position -> target) + distance(target -> next target),
+  // i.e. the shortest total path through the target (AAT rule: aim the point of
+  // the optimal-distance contour which is best aligned with the route). This
+  // fixes the side-approach case where the old "course ray" method used to pick
+  // a point far along a grazing arc (near its middle) instead of the near side.
+  const GeoPoint neutral = GetAATNeutralTarget(taskwaypoint);
+  const double reference = AATThroughDistance(taskwaypoint, neutral);
+  if (reference <= 0.0) {
+    return false;
+  }
+
+  const GeoPoint next{Task[taskwaypoint + 1].AATTargetLat,
+                      Task[taskwaypoint + 1].AATTargetLon};
+  const double tol = std::max(2.0, reference * 0.0007);
+  const double delta = std::max(120.0, zone_radius / 20.0);
+  constexpr double two_pi = 2.0 * 3.14159265358979323846;
+  const int max_steps =
+      std::min(static_cast<int>(two_pi * zone_radius / delta) + 20, 250);
+
+  bool found = false;
+  double best_score = 0.0;
+  GeoPoint best = neutral;
+
+  auto score_of = [&](const GeoPoint& p) {
+    return position.Distance(p) + p.Distance(next);
   };
 
-  // keep the same remaining task distance as the neutral target, so the glider
-  // don't have to fly a dogleg to reach a target which is off his course.
-  const GeoPoint neutral = GetAATNeutralTarget(taskwaypoint);
-  const double reference = DoubleLegDistance(taskwaypoint, neutral.longitude, neutral.latitude);
-
-  // The ray may cross the zone in more than one connected part (non convex
-  // sector) : search a target inside each part separately, so a point of the
-  // gap between two parts is never evaluated nor selected. The remaining task
-  // distance is not necessarily monotonic along the ray either (DoubleDistance
-  // may decrease or have a local extremum), so look for a pair of points
-  // bracketing the reference distance instead of assuming monotonic growth.
-  bool found = false;
-  double best_distance = 0.0;
-  double best_error = 0.0;
-
-  for (const auto& interval : intervals) {
-    const double enter = interval.first;
-    const double exit = interval.second;
-    if (exit <= enter) {
-      continue;
+  // Keep `p` as a candidate target if it lies on the iso-line and inside the zone.
+  auto consider = [&](const GeoPoint& p) {
+    if (!InTurnSector({p, 0}, taskwaypoint)) {
+      return;
     }
-
-    constexpr int samples = 16;
-    const double step = (exit - enter) / samples;
-
-    std::array<double, samples + 1> leg_distances;
-    for (int i = 0; i <= samples; ++i) {
-      leg_distances[i] = leg_distance(enter + step * i);
+    if (fabs(AATThroughDistance(taskwaypoint, p) - reference) > tol) {
+      return;
     }
-
-    // find the first pair of consecutive samples which bracket the reference
-    int bracket = -1;
-    for (int i = 0; i < samples; ++i) {
-      if ((leg_distances[i] < reference) != (leg_distances[i + 1] < reference)) {
-        bracket = i;
-        break;
-      }
-    }
-
-    double distance;
-    if (bracket >= 0) {
-      // refine the crossing (5 meter accuracy), staying on the side which is
-      // not longer than the reference ("no dogleg" side).
-      double short_d = enter + step * bracket;
-      double long_d = short_d + step;
-      if (leg_distances[bracket] >= reference) {
-        // the first point of the pair is on the long side
-        long_d = short_d;
-        short_d = enter + step * (bracket + 1);
-      }
-      for (int i = 0; i < 24 && fabs(long_d - short_d) > 5.0; ++i) {
-        const double middle = (short_d + long_d) / 2.0;
-        if (leg_distance(middle) <= reference) {
-          short_d = middle;
-        } else {
-          long_d = middle;
-        }
-      }
-      distance = short_d;
-    } else {
-      // the reference distance is not attainable in this interval : keep the
-      // sample closest to it (an interval boundary for a monotonic profile).
-      distance = enter;
-      double best = fabs(leg_distances[0] - reference);
-      for (int i = 1; i <= samples; ++i) {
-        const double error = fabs(leg_distances[i] - reference);
-        if (error < best) {
-          best = error;
-          distance = enter + step * i;
-        }
-      }
-    }
-
-    // keep the candidate closest to the reference over all intervals
-    const double error = fabs(leg_distance(distance) - reference);
-    if (!found || error < best_error) {
+    const double score = score_of(p);
+    if (!found || score < best_score) {
       found = true;
-      best_error = error;
-      best_distance = distance;
+      best_score = score;
+      best = p;
     }
+  };
+
+  // Walk the iso-line from `seed` in both tangential directions until it leaves
+  // the zone, keeping the best (shortest path) point. `delta` is the arc step.
+  auto trace_from = [&](const GeoPoint& seed) {
+    if (!InTurnSector({seed, 0}, taskwaypoint)) {
+      return;
+    }
+    if (fabs(AATThroughDistance(taskwaypoint, seed) - reference) > tol) {
+      return;
+    }
+    double gE = 0.0;
+    double gN = 0.0;
+    AATThroughGradient(taskwaypoint, seed, gE, gN);
+    double gn = sqrt(gE * gE + gN * gN);
+    if (gn < 1e-9) {
+      return;
+    }
+    // tangent (perpendicular to the gradient), as an east/north unit vector
+    const double te = -gN / gn;
+    const double tn = gE / gn;
+    consider(seed);
+    for (int dir = 0; dir < 2; ++dir) {
+      const double sign = (dir == 0) ? 1.0 : -1.0;
+      GeoPoint p = seed;
+      double cte = te;
+      double ctn = tn;
+      for (int step = 0; step < max_steps; ++step) {
+        const double heading =
+            AngleLimit360(RAD_TO_DEG * atan2(sign * cte, sign * ctn));
+        GeoPoint pn = AATReproject(taskwaypoint, p.Direct(heading, delta),
+                                   reference, 2.0 * delta);
+        if (!InTurnSector({pn, 0}, taskwaypoint)) {
+          // refine the last in-zone point between p and pn
+          double lo = 0.0;
+          double hi = 1.0;
+          GeoPoint pb = p;
+          for (int k = 0; k < 16; ++k) {
+            const double mid = (lo + hi) / 2.0;
+            GeoPoint pm{p.latitude + (pn.latitude - p.latitude) * mid,
+                        p.longitude + (pn.longitude - p.longitude) * mid};
+            pm = AATReproject(taskwaypoint, pm, reference, 2.0 * delta);
+            if (InTurnSector({pm, 0}, taskwaypoint)) {
+              lo = mid;
+              pb = pm;
+            } else {
+              hi = mid;
+            }
+          }
+          consider(pb);
+          break;
+        }
+        p = pn;
+        consider(p);
+        double ngE = 0.0;
+        double ngN = 0.0;
+        AATThroughGradient(taskwaypoint, p, ngE, ngN);
+        gn = sqrt(ngE * ngE + ngN * ngN);
+        if (gn > 1e-9) {
+          cte = -ngN / gn;
+          ctn = ngE / gn;
+        }
+      }
+    }
+  };
+
+  // Seed from the neutral target (always on the iso-line) and from the iso-line
+  // ends on the zone boundary, so every disconnected arc of the iso-line is
+  // traced (the iso-line may be wider than the zone and split in several parts).
+  trace_from(neutral);
+
+  std::vector<GeoPoint> boundary_points;
+  AATIsoLineBoundaryPoints(taskwaypoint, reference, boundary_points);
+  for (const GeoPoint& seed : boundary_points) {
+    trace_from(seed);
   }
 
   if (!found) {
-    return false;  // no valid course target : keep the neutral target
+    return false;  // no point of the iso-line lies inside the zone
   }
-
-  target = position.Direct(course_bearing, best_distance);
+  target = best;
   return true;
 }
 
@@ -809,6 +874,23 @@ bool UpdateAATTargetFromCourse(const GeoPoint& position, int taskwaypoint) {
   if (Task[taskwaypoint].AATTargetLocked) {
     return false;  // user set the target, don't move it
   }
+
+  // Recomputing the iso-line target is comparatively expensive, and its result
+  // only depends on the aircraft position (the search is over every bearing from
+  // the aircraft, not on the course). So skip it while the aircraft has not moved
+  // enough since the last computation; this keeps the per-cycle cost low on
+  // embedded targets while the target itself stays steady.
+  static GeoPoint cached_position{0., 0.};
+  static int cached_waypoint = -1;
+  static bool cache_valid = false;
+  const double cache_move = std::max(75.0, GetAATZoneRadius(taskwaypoint) * 0.01);
+  if (cache_valid && cached_waypoint == taskwaypoint &&
+      cached_position.Distance(position) < cache_move) {
+    return false;  // nothing changed : keep the current target
+  }
+  cached_position = position;
+  cached_waypoint = taskwaypoint;
+  cache_valid = true;
 
   GeoPoint target;
   if (!GetAATCourseTarget(position, taskwaypoint, target)) {

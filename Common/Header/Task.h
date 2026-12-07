@@ -168,15 +168,20 @@ double DoubleLegDistance(int taskwaypoint,
 GeoPoint GetAATNeutralTarget(int taskwaypoint);
 
 /**
- * Return the target of an AAT sector placed on the course flown up to `position`
- * (bearing from previous target through current position), at the point where
- * the remaining task distance equal the one of the neutral target.
+ * Return the target of an AAT sector : the point of the iso-line of equal
+ * remaining task distance (the "blue arc") of the neutral target which lies
+ * inside the zone and minimizes
+ *     distance(position -> target) + distance(target -> next target),
+ * i.e. the point giving the shortest total path through the target.
  *
- * Aircraft don't need to be inside the sector : the target anticipate the course
- * so there is no need to fly a dogleg to reach the target.
+ * Aircraft don't need to be inside the sector, and the search is over every
+ * bearing (not only the flown course), so when the zone is approached at a
+ * shallow angle to the arc the target is placed on the near side (where the
+ * pilot really is) instead of the middle of the arc. The remaining task
+ * distance is kept equal to the neutral target, so no dogleg is needed.
  *
- * Return false if the course doesn't cross the sector (caller should fallback
- * to GetAATNeutralTarget()).
+ * Return false if no point of the iso-line lies inside the zone (caller should
+ * fallback to GetAATNeutralTarget()).
  */
 bool GetAATCourseTarget(const GeoPoint& position, int taskwaypoint, GeoPoint& target);
 
