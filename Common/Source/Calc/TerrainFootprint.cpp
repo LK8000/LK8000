@@ -70,11 +70,15 @@ void TerrainFootprint(NMEA_INFO *Basic, DERIVED_INFO *Calculated) {
     // we can reach the next waypoint.
     
     double lat_wp, lon_wp; // location of footprint "center"
-    bool AATandMTP  = UseAATTarget(); // MTP: mid-task point
+    // Use the AAT target only for real AAT tasks. Do not use UseAATTarget()
+    // here: it also returns true for GP tasks, and a GP task with route
+    // optimization off has no valid "optimized" target, so it must fall back
+    // to the current task waypoint below.
+    bool IsAAT      = (gTaskType == task_type_t::AAT);
     bool DoOptRoute = DoOptimizeRoute();
     int  wp_index = 0; // index for WayPointCalc and WayPointList
     
-    if (DoOptRoute || AATandMTP) {
+    if (DoOptRoute || IsAAT) {
       // Refresh the "optimized" virtual waypoint before use : its target may
       // have moved after the DoAlternates() call of DoCalculations() (AAT
       // target update, auto optimise), and this footprint is also calculated
