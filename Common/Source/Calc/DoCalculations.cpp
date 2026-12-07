@@ -158,10 +158,10 @@ bool DoCalculations(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
       ValidTaskPoint(ActiveTaskPoint + 1) &&
       CALCULATED_INFO.Flying &&
       !TargetDialogOpen &&
-      (Basic->Time - LastAutoOptimiseTime > 1.0)) {  // throttle ~1 ���
+      (Basic->Time - LastAutoOptimiseTime > 1.0)) {
 
-    // �����������: �������� �������� ��������� (�������/�����/MC)
-    if ((Basic->Time - LastAutoOptimiseTime > 5.0)) {  // ��� ���� ��� ����������
+    // auto optimise the AAT target at most every 5 seconds
+    if ((Basic->Time - LastAutoOptimiseTime > 5.0)) {
       DoOptimise(true);
     }
   }

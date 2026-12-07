@@ -75,11 +75,11 @@ void TerrainFootprint(NMEA_INFO *Basic, DERIVED_INFO *Calculated) {
     int  wp_index = 0; // index for WayPointCalc and WayPointList
     
     if (DoOptRoute || AATandMTP) {
-      // The next line is just to force an immediate refresh of
-      // arrival altitude for an AAT or "optimized" virtual WP.
-      // Without this, the glide line could briefly (1-2 seconds)
-      // be drawn using the arrival altitude of the previously-
-      // active WP.
+      // Refresh the "optimized" virtual waypoint before use : its target may
+      // have moved after the DoAlternates() call of DoCalculations() (AAT
+      // target update, auto optimise), and this footprint is also calculated
+      // when the map is not shared (pan), where DoCalculations() doesn't
+      // update it.
       DoAlternates(Basic, Calculated, RESWP_OPTIMIZED);
       wp_index = RESWP_OPTIMIZED;
       lat_wp   = WayPointList[wp_index].Latitude;
