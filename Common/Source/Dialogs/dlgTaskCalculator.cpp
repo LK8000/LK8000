@@ -273,9 +273,13 @@ static void OnRangeData(DataField *Sender, DataField::DataAccessKind_t Mode){
   case DataField::daChange:
     rthis = Sender->GetAsFloat()/100.0;
     if (fabs(Range-rthis)>0.01) {
+      // serialize the range edit with the automatic optimization (which also
+      // takes the task lock) so the AAT targets are not changed concurrently.
+      LockTaskData();
       Range = rthis;
       AdjustAATTargets(Range);
       RefreshCalculator();
+      UnlockTaskData();
     }
     break;
   case DataField::daInc:
