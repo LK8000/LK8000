@@ -101,6 +101,15 @@ void CheckFinish(NMEA_INFO* Basic, DERIVED_INFO* Calculated) {
         AnnounceWayPointSwitch(Calculated, false);
       }
 
+      // Save the completed task distance at finish time. The task views must use
+      // this saved value : recomputing it from the current position would make
+      // the completed distance change as the pilot flies away from the finish.
+      const GeoPoint position = GetCurrentPosition(*Basic);
+      const double distance_to_go = (gTaskType == task_type_t::AAT)
+                                        ? GetTaskDistanceToGoToFinishCenter(position)
+                                        : Calculated->TaskDistanceToGo;
+      TaskDistanceAtFinish = distance_to_go + Calculated->TaskDistanceCovered;
+
       // JMWX save calculated data at finish
       memcpy(&Finish_Derived_Info, Calculated, sizeof(DERIVED_INFO));
     }

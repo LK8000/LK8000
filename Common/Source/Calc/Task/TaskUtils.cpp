@@ -9,6 +9,7 @@
 #include "externs.h"
 #include <iterator>
 #include <algorithm>
+#include <array>
 #include "NavFunctions.h"
 #include "Util/ScopeExit.hxx"
 #include "utils/lookup_table.h"
@@ -550,21 +551,67 @@ double GetAATZoneRadius(int taskwaypoint) {
 bool GetZoneRayCrossing(const GeoPoint& position, double bearing, int taskwaypoint,
                         double& d_enter, double& d_exit) {
 
-  constexpr int samples = 32;
-
   const GeoPoint center = GetTurnpointPosition(taskwaypoint);
-  const double max_distance = position.Distance(center) + GetAATZoneRadius(taskwaypoint);
-  const double step = max_distance / samples;
+  const double radius = GetAATZoneRadius(taskwaypoint);
+  if (radius <= 0.0) {
+    return false;
+  }
+
+  // Geometric bounds of the ray/circle intersection : the zone is always
+  // included in the circle of `radius` around the turnpoint, so the ray can only
+  // be inside the zone between `chord_enter` and `chord_exit`. Restricting the
+  // scan to these bounds make the detection independent of the distance to the
+  // turnpoint : with a fixed step over the whole ray, a small zone far away
+  // could fall between two samples and be wrongly reported as "not crossed".
+  double center_distance = 0.0;
+  double center_bearing = 0.0;
+  position.Reverse(center, center_bearing, center_distance);
+
+  const double rel = (bearing - center_bearing) * DEG_TO_RAD;
+  const double along = center_distance * cos(rel);  // projection of the center
+  const double cross = center_distance * sin(rel);  // center to ray distance
+
+  if (fabs(cross) >= radius) {
+    return false;  // the ray don't cross the zone's bounding circle
+  }
+
+  const double half_chord = sqrt(radius * radius - cross * cross);
+  const double chord_exit = along + half_chord;
+  const double chord_enter = std::max(0.0, along - half_chord);
+  if (chord_exit <= chord_enter) {
+    return false;  // the zone is behind the position
+  }
 
   auto in_zone = [&](double distance) {
     return InTurnSector({position.Direct(bearing, distance), 0}, taskwaypoint);
   };
 
+  // A sector only cover a part of the bounding circle, so sample the chord to
+  // find the first and the last point inside the zone. The step is chosen from
+  // the zone angular width so that a thin sector cannot slip between two
+  // samples. The bearing from the turnpoint change fastest at the point of
+  // closest approach, at `fabs(cross)` meter from the turnpoint.
+  double opening = 360.0;
+  if (Task[taskwaypoint].AATType == sector_type_t::SECTOR) {
+    opening = AngleLimit360(Task[taskwaypoint].AATFinishRadial -
+                            Task[taskwaypoint].AATStartRadial);
+  }
+
+  const double chord_length = chord_exit - chord_enter;
+  int samples = 32;
+  if (opening < 360.0 && opening > 0.0) {
+    const double closest = std::max(fabs(cross), 1.0);
+    const double max_step = std::max(1.0, closest * opening * DEG_TO_RAD / 4.0);
+    samples = static_cast<int>(chord_length / max_step) + 1;
+  }
+  samples = std::clamp(samples, 32, 2048);
+  const double step = chord_length / samples;
+
   // coarse scan to find the first and last point of the ray inside the zone
   double first = -1.0;
   double last = -1.0;
   for (int i = 0; i <= samples; ++i) {
-    const double distance = step * i;
+    const double distance = chord_enter + step * i;
     if (in_zone(distance)) {
       if (first < 0.0) {
         first = distance;
@@ -665,31 +712,63 @@ bool GetAATCourseTarget(const GeoPoint& position, int taskwaypoint, GeoPoint& ta
 
   // keep the same remaining task distance as the neutral target, so the glider
   // don't have to fly a dogleg to reach a target which is off his course.
-  constexpr double tolerance = 2.0;
-
   const GeoPoint neutral = GetAATNeutralTarget(taskwaypoint);
   const double reference = DoubleLegDistance(taskwaypoint, neutral.longitude, neutral.latitude);
 
+  // The remaining task distance is not necessarily monotonic along the ray :
+  // depending on the geometry DoubleDistance may decrease, or have a local
+  // extremum inside the sector. So sample the whole sector and look for a pair
+  // of points bracketing the reference distance instead of assuming that it
+  // only grows from the entry point.
+  constexpr int samples = 16;
+  const double step = (d_exit - d_enter) / samples;
+
+  std::array<double, samples + 1> leg_distances;
+  for (int i = 0; i <= samples; ++i) {
+    leg_distances[i] = leg_distance(d_enter + step * i);
+  }
+
+  // find the first pair of consecutive samples which bracket the reference
+  int bracket = -1;
+  for (int i = 0; i < samples; ++i) {
+    if ((leg_distances[i] < reference) != (leg_distances[i + 1] < reference)) {
+      bracket = i;
+      break;
+    }
+  }
+
   double distance;
-  if (leg_distance(d_enter) >= reference - tolerance) {
-    // already too long before entering the sector : take the first point of it
-    distance = d_enter;
-  } else if (leg_distance(d_exit) <= reference + tolerance) {
-    // not long enough, even at the far edge of the sector
-    distance = d_exit;
-  } else {
-    // binary search of the point which have the reference distance
-    double lower = d_enter;
-    double upper = d_exit;
-    for (int i = 0; i < 24 && (upper - lower) > 5.0; ++i) {
-      const double middle = (lower + upper) / 2.0;
-      if (leg_distance(middle) < reference) {
-        lower = middle;
+  if (bracket >= 0) {
+    // refine the crossing (5 meter accuracy), staying on the side of the
+    // crossing which is not longer than the reference ("no dogleg" side).
+    double short_d = d_enter + step * bracket;
+    double long_d = short_d + step;
+    if (leg_distances[bracket] >= reference) {
+      // the first point of the pair is on the long side
+      long_d = short_d;
+      short_d = d_enter + step * (bracket + 1);
+    }
+    for (int i = 0; i < 24 && fabs(long_d - short_d) > 5.0; ++i) {
+      const double middle = (short_d + long_d) / 2.0;
+      if (leg_distance(middle) <= reference) {
+        short_d = middle;
       } else {
-        upper = middle;
+        long_d = middle;
       }
     }
-    distance = lower;  // stay on the "no dogleg" side
+    distance = short_d;
+  } else {
+    // the reference distance is not attainable over the sector : keep the
+    // sample closest to it (a sector boundary for a monotonic profile).
+    distance = d_enter;
+    double best = fabs(leg_distances[0] - reference);
+    for (int i = 1; i <= samples; ++i) {
+      const double error = fabs(leg_distances[i] - reference);
+      if (error < best) {
+        best = error;
+        distance = d_enter + step * i;
+      }
+    }
   }
 
   target = position.Direct(course_bearing, distance);

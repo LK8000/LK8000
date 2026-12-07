@@ -647,6 +647,9 @@ GEXTERN int TeamFlarmIdTarget;    // FlarmId of the glider to track
 GEXTERN bool DisableAutoLogger;
 GEXTERN bool AATAutoOptimise;
 GEXTERN double LastAutoOptimiseTime;
+// total task distance saved at finish time, used by the task views so that the
+// completed distance doesn't change anymore after the finish.
+GEXTERN double TaskDistanceAtFinish;
 
 
 GEXTERN short TerrainContrast;

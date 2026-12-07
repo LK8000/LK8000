@@ -35,6 +35,13 @@ void DoAlternates(NMEA_INFO *Basic, DERIVED_INFO *Calculated, int AltWaypoint) {
       const GeoPoint target = GetFinishTarget(GetCurrentPosition(*Basic));
       WayPointList[RESWP_OPTIMIZED].Latitude = target.latitude;
       WayPointList[RESWP_OPTIMIZED].Longitude = target.longitude;
+    } else if ((ActiveTaskPoint == 0) && (StartLine == sector_type_t::LINE) &&
+               ValidTaskPointFast(0) && ValidTaskPointFast(1)) {
+      // AAT start defined as a line : use the same point of the start line as
+      // DistanceToNext(), giving the shortest route through the gate.
+      const GeoPoint target = GetStartLineTarget(GetCurrentPosition(*Basic));
+      WayPointList[RESWP_OPTIMIZED].Latitude = target.latitude;
+      WayPointList[RESWP_OPTIMIZED].Longitude = target.longitude;
     } else {
       WayPointList[RESWP_OPTIMIZED].Latitude = Task[ActiveTaskPoint].AATTargetLat;
       WayPointList[RESWP_OPTIMIZED].Longitude = Task[ActiveTaskPoint].AATTargetLon;

@@ -635,7 +635,11 @@ static void UpdateValuesTask(void) {
   double TaskDistance =
       CALCULATED_INFO.TaskDistanceToGo + CALCULATED_INFO.TaskDistanceCovered;
 
-  if (gTaskType == task_type_t::AAT) {
+  if (CALCULATED_INFO.ValidFinish) {
+    // completed task : use the distance saved at finish time, so that moving
+    // after the finish line doesn't change the completed distance.
+    TaskDistance = TaskDistanceAtFinish;
+  } else if (gTaskType == task_type_t::AAT) {
     // AAT rules : total task distance is computed to the finish waypoint
     // center, while the remaining distance keeps using the finish border.
     LockTaskData();

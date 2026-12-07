@@ -19,7 +19,11 @@ int GetOvertargetIndex() {
 	int index = -1;
 	switch (OvertargetMode) {
 	case OVT_TASK: // task
-		if (UseAATTarget() || DoOptimizeRoute()) {
+		if (DoOptimizeRoute()) {
+			index = RESWP_OPTIMIZED;
+
+		} else if (UseAATTarget() && ValidTaskPoint(ActiveTaskPoint)) {
+			// the optimized waypoint is only meaningful with an active task point
 			index = RESWP_OPTIMIZED;
 
 		} else if ( ValidTaskPoint(ActiveTaskPoint)) {

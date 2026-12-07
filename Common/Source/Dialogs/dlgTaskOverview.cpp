@@ -161,7 +161,11 @@ static void OnTaskPaintListItem(WndOwnerDrawFrame * Sender, LKSurface& Surface){
         if (task_started) {
           TaskDistance += CALCULATED_INFO.TaskDistanceCovered;
         }
-        if (gTaskType == task_type_t::AAT) {
+        if (CALCULATED_INFO.ValidFinish) {
+          // completed task : use the distance saved at finish time, so that
+          // moving after the finish line doesn't change the completed distance.
+          TaskDistance = TaskDistanceAtFinish;
+        } else if (gTaskType == task_type_t::AAT) {
           // AAT rules : total task distance is computed to the finish center.
           LockTaskData();
           TaskDistance = GetTaskDistanceToGoToFinishCenter(GetCurrentPosition(GPS_INFO));

@@ -460,6 +460,7 @@ void Globals_Init(void) {
   DisableAutoLogger = false;
   AATAutoOptimise = true;
   LastAutoOptimiseTime = 0.0;
+  TaskDistanceAtFinish = 0.0;
 
   AutoWindMode_Config= D_AUTOWIND_CIRCLING;
   AutoWindMode= AutoWindMode_Config;
