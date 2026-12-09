@@ -14,6 +14,7 @@
 
 #include <vector>
 #include <algorithm>
+#include <functional>
 #include "Math/Point2D.hpp"
 
 class LKSurface;
