@@ -1089,7 +1089,17 @@ class WndProperty:public WindowControl{
     bool IsCheckBox() const {
       return (mDataField && mDataField->IsOnOffSetting());
     }
+    bool GetCheckBoxRect(RECT& rc) const;
+    bool IsCaptionPos(const POINT& Pos) const;
     void PaintCheckBox(LKSurface& Surface);
+    void SetCheckBoxState(bool bOn);
+    void ToggleCheckBox();
+
+    void OnKillFocus() override;
+
+    // "ON/OFF" setting : set when help was requested by the current key press,
+    // used to ignore key auto repeat (help dialog is modal)
+    bool mKeyPressed = false;
 
     OnHelpCallback_t mOnHelpCallback;
     TCHAR *mHelpText = nullptr;
