@@ -466,11 +466,32 @@ void DataFieldBoolean::ToggleOnOff(){
 namespace {
 
 /**
- * @return true if text is the localized "ON" (_@M958_) or "OFF" (_@M959_) token.
+ * @return true if both strings are not empty and identical.
  */
-bool IsOnOffToken(const TCHAR* text, bool bOn) {
-  const TCHAR* token = bOn ? MsgToken<958>() : MsgToken<959>();
-  return (text && token && token[0] && (_tcscmp(text, token) == 0));
+bool IsSameText(const TCHAR* text, const TCHAR* token) {
+  return (text && text[0] && token && token[0] && (_tcscmp(text, token) == 0));
+}
+
+/**
+ * Language files use several synonyms for "ON" and "OFF" enum items :
+ *   ON  : "ON" (_@M958_), "Enabled" (_@M259_), "ON" (_@M894_), "ENABLED" (_@M1643_)
+ *   OFF : "OFF" (_@M959_), "Disabled" (_@M239_), "OFF" (_@M491_), "Off" (_@M499_),
+ *         "Disabled" (_@M1269_), "DISABLED" (_@M1600_)
+ * @return true if text is one of the localized "ON" or "OFF" text.
+ */
+bool IsOnOffText(const TCHAR* text, bool bOn) {
+  if (bOn) {
+    return IsSameText(text, MsgToken<958>()) ||
+           IsSameText(text, MsgToken<259>()) ||
+           IsSameText(text, MsgToken<894>()) ||
+           IsSameText(text, MsgToken<1643>());
+  }
+  return IsSameText(text, MsgToken<959>()) ||
+         IsSameText(text, MsgToken<239>()) ||
+         IsSameText(text, MsgToken<491>()) ||
+         IsSameText(text, MsgToken<499>()) ||
+         IsSameText(text, MsgToken<1269>()) ||
+         IsSameText(text, MsgToken<1600>());
 }
 
 }  // namespace
@@ -632,8 +653,8 @@ bool DataFieldEnum::IsOnOffSetting() const {
   bool bOn = false;
   bool bOff = false;
   for (const auto& entry : mEntries) {
-    bOn = bOn || IsOnOffToken(entry.mText.c_str(), true);
-    bOff = bOff || IsOnOffToken(entry.mText.c_str(), false);
+    bOn = bOn || IsOnOffText(entry.mText.c_str(), true);
+    bOff = bOff || IsOnOffText(entry.mText.c_str(), false);
   }
   return (bOn && bOff);
 }
@@ -642,7 +663,7 @@ bool DataFieldEnum::IsOn() const {
   if (!IsOnOffSetting() || (mValue >= mEntries.size())) {
     return false;
   }
-  return IsOnOffToken(mEntries[mValue].mText.c_str(), true);
+  return IsOnOffText(mEntries[mValue].mText.c_str(), true);
 }
 
 void DataFieldEnum::ToggleOnOff() {
@@ -651,7 +672,7 @@ void DataFieldEnum::ToggleOnOff() {
   }
   const bool bOn = !IsOn();
   for (const auto& entry : mEntries) {
-    if (IsOnOffToken(entry.mText.c_str(), bOn)) {
+    if (IsOnOffText(entry.mText.c_str(), bOn)) {
       Set(entry.index);
       return;
     }
