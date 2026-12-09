@@ -466,22 +466,19 @@ void DataFieldBoolean::ToggleOnOff(){
 namespace {
 
 /**
- * @return true if both strings are not empty and identical.
- */
-bool IsSameText(const TCHAR* text, const TCHAR* token) {
-  return (text && text[0] && token && token[0] && (_tcscmp(text, token) == 0));
-}
-
-/**
  * Language files use several synonyms for "ON" enum item :
  *   "ON" (_@M958_), "Enabled" (_@M259_), "ON" (_@M894_), "ENABLED" (_@M1643_)
  * @return true if text is one of the localized "ON" text.
  */
-bool IsOnText(const TCHAR* text) {
-  return IsSameText(text, MsgToken<958>()) ||
-         IsSameText(text, MsgToken<259>()) ||
-         IsSameText(text, MsgToken<894>()) ||
-         IsSameText(text, MsgToken<1643>());
+bool IsOnText(const tstring& text) {
+  if (text.empty()) {
+    // empty enum item or missing translation must never match
+    return false;
+  }
+  return (text == MsgToken<958>()) ||
+         (text == MsgToken<259>()) ||
+         (text == MsgToken<894>()) ||
+         (text == MsgToken<1643>());
 }
 
 /**
@@ -490,19 +487,23 @@ bool IsOnText(const TCHAR* text) {
  *   "Disabled" (_@M1269_), "DISABLED" (_@M1600_)
  * @return true if text is one of the localized "OFF" text.
  */
-bool IsOffText(const TCHAR* text) {
-  return IsSameText(text, MsgToken<959>()) ||
-         IsSameText(text, MsgToken<239>()) ||
-         IsSameText(text, MsgToken<491>()) ||
-         IsSameText(text, MsgToken<499>()) ||
-         IsSameText(text, MsgToken<1269>()) ||
-         IsSameText(text, MsgToken<1600>());
+bool IsOffText(const tstring& text) {
+  if (text.empty()) {
+    // empty enum item or missing translation must never match
+    return false;
+  }
+  return (text == MsgToken<959>()) ||
+         (text == MsgToken<239>()) ||
+         (text == MsgToken<491>()) ||
+         (text == MsgToken<499>()) ||
+         (text == MsgToken<1269>()) ||
+         (text == MsgToken<1600>());
 }
 
 /**
  * @return true if text is one of the localized "ON" or "OFF" text.
  */
-bool IsOnOffText(const TCHAR* text) {
+bool IsOnOffText(const tstring& text) {
   return IsOnText(text) || IsOffText(text);
 }
 
@@ -662,8 +663,8 @@ bool DataFieldEnum::IsOnOffSetting() const {
   if (mEntries.size() != 2) {
     return false;
   }
-  const TCHAR* first = mEntries[0].mText.c_str();
-  const TCHAR* second = mEntries[1].mText.c_str();
+  const tstring& first = mEntries[0].mText;
+  const tstring& second = mEntries[1].mText;
   // both items must be an "ON" or "OFF" text, and not the same one
   return IsOnOffText(first) && IsOnOffText(second) && (IsOnText(first) != IsOnText(second));
 }
@@ -672,7 +673,7 @@ bool DataFieldEnum::IsOn() const {
   if (!IsOnOffSetting() || (mValue >= mEntries.size())) {
     return false;
   }
-  return IsOnText(mEntries[mValue].mText.c_str());
+  return IsOnText(mEntries[mValue].mText);
 }
 
 void DataFieldEnum::ToggleOnOff() {
@@ -681,7 +682,7 @@ void DataFieldEnum::ToggleOnOff() {
   }
   const bool bOn = !IsOn();
   for (const auto& entry : mEntries) {
-    if (bOn ? IsOnText(entry.mText.c_str()) : IsOffText(entry.mText.c_str())) {
+    if (bOn ? IsOnText(entry.mText) : IsOffText(entry.mText)) {
       Set(entry.index);
       return;
     }
