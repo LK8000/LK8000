@@ -190,6 +190,23 @@ class DataField{
   virtual int SetFromCombo(int iDataFieldIndex, TCHAR *sValue) {return SetAsInteger(iDataFieldIndex);};
   void CopyString(TCHAR * szStringOut, bool bFormatted);
 
+  /**
+   * @return true for setting with only two states ("ON"/"OFF").
+   * Such setting is displayed by WndProperty as check box instead of combo list.
+   */
+  virtual bool IsOnOffSetting() const { return false; }
+
+  /**
+   * @return true if "ON/OFF" setting is currently "ON" (check box checked).
+   */
+  virtual bool IsOn() const { return false; }
+
+  /**
+   * switch "ON/OFF" setting to it's other state.
+   * same effect as selecting the other item of the combo list.
+   */
+  virtual void ToggleOnOff() {}
+
   bool SupportCombo = false;  // all Types dataField support combolist except DataFieldString.
 
   WndProperty& GetOwner() const {
@@ -242,6 +259,10 @@ class DataFieldBoolean:public DataField{
   int GetAsInteger(void) override;
   double GetAsFloat(void) override;
   const TCHAR *GetAsString(void) override;
+
+  bool IsOnOffSetting() const override { return true; }
+  bool IsOn() const override { return mValue; }
+  void ToggleOnOff() override;
 
   void Set(int Value) override {
     if (Value>0)
@@ -308,6 +329,10 @@ class DataFieldEnum: public DataField {
   const TCHAR *GetAsString(void) override;
   const TCHAR *GetAsDisplayString(void) override;
   bool GetAsBoolean() override;
+
+  bool IsOnOffSetting() const override;
+  bool IsOn() const override;
+  void ToggleOnOff() override;
 
   void Set(unsigned Value) override;
   void Set(int Value) override { Set((unsigned)Value); }
@@ -1060,6 +1085,17 @@ class WndProperty:public WindowControl{
 
     void UpdateButtonData();
     bool mDialogStyle;
+
+    bool IsCheckBox() const {
+      return (mDataField && mDataField->IsOnOffSetting());
+    }
+    bool GetCheckBoxRect(RECT& rc) const;
+    bool GetHelpIconRect(RECT& rc) const;
+    bool IsCaptionPos(const POINT& Pos) const;
+    void PaintCheckBox(LKSurface& Surface);
+    void PaintHelpIcon(LKSurface& Surface);
+    void SetCheckBoxState(bool bOn);
+    void ToggleCheckBox();
 
     OnHelpCallback_t mOnHelpCallback;
     TCHAR *mHelpText = nullptr;
