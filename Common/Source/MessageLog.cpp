@@ -127,7 +127,7 @@ void StartupStoreV(const wchar_t* fmt, va_list args)
   va_list args_copy;
   va_copy(args_copy, args);
 
-  int size = vswprintf(nullptr, 0, fmt, args_copy);
+  int size = _vscwprintf(fmt, args_copy);
   va_end(args_copy);
 
   if (size < 0) {
@@ -137,7 +137,7 @@ void StartupStoreV(const wchar_t* fmt, va_list args)
   auto buffer = std::make_unique<wchar_t[]>(size + 1);
   wchar_t* buf = buffer.get();
 
-  vswprintf(buf, size + 1, fmt, args);
+  vswprintf_s(buf, size + 1, fmt, args);
   buf[size] = L'\0';
 
   TrimRight(buf);
