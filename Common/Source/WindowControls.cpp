@@ -21,6 +21,7 @@
 #include "Screen/LKWindowSurface.h"
 
 #include <functional>
+#include <algorithm>
 #include <Form/Form.hpp>
 #include <OS/RotateScreen.h>
 
@@ -454,9 +455,25 @@ void DataFieldBoolean::Dec(void){
   SetAsBoolean(!GetAsBoolean());
 }
 
+void DataFieldBoolean::ToggleOnOff(){
+  SetAsBoolean(!mValue);
+}
+
 //----------------------------------------------------------
 // DataField enum
 //----------------------------------------------------------
+
+namespace {
+
+/**
+ * @return true if text is the localized "ON" (_@M958_) or "OFF" (_@M959_) token.
+ */
+bool IsOnOffToken(const TCHAR* text, bool bOn) {
+  const TCHAR* token = bOn ? MsgToken<958>() : MsgToken<959>();
+  return (text && token && token[0] && (_tcscmp(text, token) == 0));
+}
+
+}  // namespace
 
 DataFieldEnum::~DataFieldEnum()
 {
@@ -602,6 +619,43 @@ int DataFieldEnum::CreateComboList(void) {
   mComboList.ComboPopupItemCount=i;
   mComboList.PropertyDataFieldIndexSaved = (mValue < i) ? mValue : 0;
   return mComboList.ComboPopupItemCount;
+}
+
+/**
+ * a combo list with only "ON" and "OFF" items is a simple switch,
+ * it's displayed as check box (see WndProperty).
+ */
+bool DataFieldEnum::IsOnOffSetting() const {
+  if (mEntries.size() != 2) {
+    return false;
+  }
+  bool bOn = false;
+  bool bOff = false;
+  for (const auto& entry : mEntries) {
+    bOn = bOn || IsOnOffToken(entry.mText.c_str(), true);
+    bOff = bOff || IsOnOffToken(entry.mText.c_str(), false);
+  }
+  return (bOn && bOff);
+}
+
+bool DataFieldEnum::IsOn() const {
+  if (!IsOnOffSetting() || (mValue >= mEntries.size())) {
+    return false;
+  }
+  return IsOnOffToken(mEntries[mValue].mText.c_str(), true);
+}
+
+void DataFieldEnum::ToggleOnOff() {
+  if (!IsOnOffSetting()) {
+    return;
+  }
+  const bool bOn = !IsOn();
+  for (const auto& entry : mEntries) {
+    if (IsOnOffToken(entry.mText.c_str(), bOn)) {
+      Set(entry.index);
+      return;
+    }
+  }
 }
 
 //----------------------------------------------------------
@@ -2338,9 +2392,13 @@ bool WndProperty::OnLButtonDown(const POINT& Pos){
   {
     if (!GetReadOnly())  // when they click on the label
     {
-    	if(!mUseKeyboard || !dlgKeyboard(this)) {
-   	       dlgComboPicker(this);
-    	}
+      if (IsCheckBox()) {
+        // "ON/OFF" setting : toggle check box instead of opening combo list
+        mDataField->ToggleOnOff();
+        RefreshDisplay();
+      } else if(!mUseKeyboard || !dlgKeyboard(this)) {
+      	       dlgComboPicker(this);
+      }
     }
     else 
     {
@@ -2418,6 +2476,50 @@ int WndProperty::DecValue(void){
 }
 
 
+/**
+ * draw "ON/OFF" setting as check box : square box with a check mark when "ON"
+ */
+void WndProperty::PaintCheckBox(LKSurface& Surface){
+
+  // available space inside the value area
+  const int nHeight = mEditRect.bottom - mEditRect.top;
+  const int nWidth = mEditRect.right - mEditRect.left;
+  const int nMaxSize = std::min(nHeight, nWidth);
+  if (nMaxSize <= 0) {
+    return;
+  }
+
+  // square size : leave a small margin, but keep it readable on every screen
+  int nSize = nMaxSize - DLGSCALE(4);
+  if (nSize > DLGSCALE(16)) {
+    nSize = DLGSCALE(16);
+  } else if (nSize < DLGSCALE(8)) {
+    nSize = DLGSCALE(8);
+  }
+  if (nSize > nMaxSize) {
+    nSize = nMaxSize;
+  }
+
+  const int nLeft = mEditRect.left + std::max(0, std::min(DLGSCALE(2), (nWidth - nSize) / 2));
+  const int nTop = mEditRect.top + (nHeight - nSize) / 2;
+
+  // empty box
+  auto oldBrush = Surface.SelectObject(GetReadOnly()?LKBrush_LightGrey:LKBrush_White);
+  auto oldPen = Surface.SelectObject(LK_BLACK_PEN);
+  Surface.Rectangle(nLeft, nTop, nLeft + nSize, nTop + nSize);
+  Surface.SelectObject(oldPen);
+  Surface.SelectObject(oldBrush);
+
+  if (mDataField && mDataField->IsOn()) {
+    // check mark
+    auto oldCheckPen = Surface.SelectObject(LKPen_Black_N2);
+    Surface.DrawLine(nLeft + nSize*2/10, nTop + nSize*5/10,
+                     nLeft + nSize*4/10, nTop + nSize*8/10,
+                     nLeft + nSize*8/10, nTop + nSize*2/10);
+    Surface.SelectObject(oldCheckPen);
+  }
+}
+
 void WndProperty::Paint(LKSurface& Surface){
 
   //  RECT r;
@@ -2479,7 +2581,10 @@ void WndProperty::Paint(LKSurface& Surface){
 	}
   }
 
-  if((mEditRect.right - mEditRect.left) > mBitmapSize) {
+  if (IsCheckBox()) {
+    // "ON/OFF" setting is displayed as check box
+    PaintCheckBox(Surface);
+  } else if((mEditRect.right - mEditRect.left) > mBitmapSize) {
     auto oldBrush = Surface.SelectObject(GetReadOnly()?LKBrush_LightGrey:LKBrush_White);
     auto oldPen = Surface.SelectObject(LK_BLACK_PEN);
     // Draw Text Bakground & Border
