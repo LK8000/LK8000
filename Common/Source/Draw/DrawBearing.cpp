@@ -12,6 +12,7 @@
 #include "Bitmaps.h"
 #include "ScreenProjection.h"
 #include "NavFunctions.h"
+#include "Geographic/GeoPoint.h"
 
 void MapWindow::DrawBearing(LKSurface& Surface, const RECT& rc, const ScreenProjection& _Proj)
 {
@@ -73,9 +74,25 @@ void MapWindow::DrawBearing(LKSurface& Surface, const RECT& rc, const ScreenProj
     }
     LockTaskData();
 
-    if (UseAATTarget() && ( DoOptimizeRoute() || ((ActiveTaskPoint>0) && ValidTaskPoint(ActiveTaskPoint+1))) ) {
-      targetLat = Task[ActiveTaskPoint].AATTargetLat;
-      targetLon = Task[ActiveTaskPoint].AATTargetLon; 
+    if (UseAATTarget() && (DoOptimizeRoute() || (ActiveTaskPoint > 0))) {
+      if (!DoOptimizeRoute() && (ActiveTaskPoint == getFinalWaypoint())) {
+        // final leg : draw bearing to the finish zone border point closest to
+        // current position, as used by the final glide calculation.
+        const GeoPoint target = GetFinishTarget({DrawInfo.Latitude, DrawInfo.Longitude});
+        targetLat = target.latitude;
+        targetLon = target.longitude;
+      } else {
+        targetLat = Task[ActiveTaskPoint].AATTargetLat;
+        targetLon = Task[ActiveTaskPoint].AATTargetLon;
+      }
+    } else if ((gTaskType == task_type_t::AAT) && (ActiveTaskPoint == 0)
+               && (StartLine == sector_type_t::LINE)
+               && ValidTaskPointFast(0) && ValidTaskPointFast(1)) {
+      // AAT start defined as a line : draw the bearing line to the start line
+      // crossing point giving the shortest route through the gate.
+      const GeoPoint target = GetStartLineTarget({DrawInfo.Latitude, DrawInfo.Longitude});
+      targetLat = target.latitude;
+      targetLon = target.longitude;
     } else {
       targetLat = WayPointList[Task[ActiveTaskPoint].Index].Latitude;
       targetLon = WayPointList[Task[ActiveTaskPoint].Index].Longitude;
@@ -93,7 +110,7 @@ void MapWindow::DrawBearing(LKSurface& Surface, const RECT& rc, const ScreenProj
       for (int i=ActiveTaskPoint+1; i<MAXTASKPOINTS; i++) {
         if (ValidTaskPoint(i)) {
 
-          if (UseAATTarget() && ValidTaskPoint(i+1)) {
+          if (UseAATTarget()) {
             targetLat = Task[i].AATTargetLat;
             targetLon = Task[i].AATTargetLon;
           } else {

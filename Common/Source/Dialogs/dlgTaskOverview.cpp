@@ -156,9 +156,23 @@ static void OnTaskPaintListItem(WndOwnerDrawFrame * Sender, LKSurface& Surface){
       else
       {
         double TaskDistance = CALCULATED_INFO.TaskDistanceToGo;
-        if ((CALCULATED_INFO.TaskStartTime > 0.0) && (CALCULATED_INFO.Flying) &&
-            (ActiveTaskPoint > 0)) {
+        const bool task_started = (CALCULATED_INFO.TaskStartTime > 0.0) &&
+                                  (CALCULATED_INFO.Flying) && (ActiveTaskPoint > 0);
+        if (task_started) {
           TaskDistance += CALCULATED_INFO.TaskDistanceCovered;
+        }
+        if (CALCULATED_INFO.ValidFinish) {
+          // completed task : use the distance saved at finish time, so that
+          // moving after the finish line doesn't change the completed distance.
+          TaskDistance = TaskDistanceAtFinish;
+        } else if (gTaskType == task_type_t::AAT) {
+          // AAT rules : total task distance is computed to the finish center.
+          LockTaskData();
+          TaskDistance = GetTaskDistanceToGoToFinishCenter(GetCurrentPosition(GPS_INFO));
+          if (task_started) {
+            TaskDistance += CALCULATED_INFO.TaskDistanceCovered;
+          }
+          UnlockTaskData();
         }
         lk::snprintf(sTmp, TEXT("%s %2i:%02ih %.0f (%.0f) %s"),
                   // LKTOKEN  _@M735_ = "Total:"

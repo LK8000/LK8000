@@ -19,7 +19,11 @@ int GetOvertargetIndex() {
 	int index = -1;
 	switch (OvertargetMode) {
 	case OVT_TASK: // task
-		if (ACTIVE_WP_IS_AAT_AREA || DoOptimizeRoute()) {
+		if (DoOptimizeRoute()) {
+			index = RESWP_OPTIMIZED;
+
+		} else if (UseAATTarget() && ValidTaskPoint(ActiveTaskPoint)) {
+			// the optimized waypoint is only meaningful with an active task point
 			index = RESWP_OPTIMIZED;
 
 		} else if ( ValidTaskPoint(ActiveTaskPoint)) {
@@ -147,7 +151,7 @@ _tryagain:
 
   // OVT_TASKCENTER multitarget only exist if PG optimized task is defined
   // Skip it in all other case
-  if (OvertargetMode == OVT_TASKCENTER && (!ACTIVE_WP_IS_AAT_AREA && !DoOptimizeRoute())) {
+  if (OvertargetMode == OVT_TASKCENTER && (!UseAATTarget() && !DoOptimizeRoute())) {
     goto _tryagain;
   }
 

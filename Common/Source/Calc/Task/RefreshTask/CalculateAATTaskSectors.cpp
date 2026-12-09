@@ -35,9 +35,10 @@ void CalculateAATTaskSectors() {
   for(int i=1;i<MAXTASKPOINTS;i++) {
     if(ValidTaskPointFast(i)) {
       if (!ValidTaskPointFast(i+1)) {
-        // This must be the final waypoint, so it's not an AAT OZ
-        Task[i].AATTargetLat = WayPointList[Task[i].Index].Latitude;
-        Task[i].AATTargetLon = WayPointList[Task[i].Index].Longitude;
+        // final waypoint : not an AAT OZ. Its target is the point of the
+        // finish zone boundary closest to the previous target (or to the
+        // current position when the finish is already active).
+        UpdateAATFinishTarget(true);
         continue;
       }
 
@@ -49,37 +50,6 @@ void CalculateAATTaskSectors() {
 
       Task[i].AATTargetOffsetRadius = std::clamp(Task[i].AATTargetOffsetRadius, -1.0, 1.0);
       Task[i].AATTargetOffsetRadial = std::clamp(Task[i].AATTargetOffsetRadial, -90.0, 90.0);
-
-      double targetrange;
-
-      double targetbearing = AngleLimit360(Task[i].Bisector+Task[i].AATTargetOffsetRadial);
-
-      if(Task[i].AATType == sector_type_t::SECTOR) {
-        targetrange = ((Task[i].AATTargetOffsetRadius + 1.0) / 2.0);
-
-        double aatbisector = HalfAngle(Task[i].AATStartRadial, Task[i].AATFinishRadial);
-
-        if (fabs(AngleLimit180(aatbisector - targetbearing)) > 90) {
-          // bisector is going away from sector
-          targetbearing = Reciprocal(targetbearing);
-          targetrange = 1.0 - targetrange;
-        }
-        if (!AngleInRange(Task[i].AATStartRadial, Task[i].AATFinishRadial, targetbearing, true)) {
-          // Bisector is not within AAT sector, so
-          // choose the closest radial as the target line
-
-          if (fabs(AngleLimit180(Task[i].AATStartRadial - targetbearing)) <
-              fabs(AngleLimit180(Task[i].AATFinishRadial - targetbearing))) {
-            targetbearing = Task[i].AATStartRadial;
-          } else {
-            targetbearing = Task[i].AATFinishRadial;
-          }
-        }
-
-        targetrange *= Task[i].AATSectorRadius;
-      } else {
-        targetrange = Task[i].AATTargetOffsetRadius * Task[i].AATCircleRadius;
-      }
 
       // TODO accuracy: if i=awp and in sector, range parameter needs to
       // go from current aircraft position to projection of target
@@ -122,12 +92,17 @@ void CalculateAATTaskSectors() {
         // }
 
       } else {
-        FindLatitudeLongitude (WayPointList[Task[i].Index].Latitude,
-                               WayPointList[Task[i].Index].Longitude,
-                               targetbearing,
-                               targetrange,
-                               &Task[i].AATTargetLat,
-                               &Task[i].AATTargetLon);
+        // aircraft is not (yet) in the sector : place the target on the course
+        // the pilot is flying, so there is no need to fly a dogleg to reach it.
+        GeoPoint target;
+        if (!((awp == i) && !Task[i].AATTargetLocked &&
+              GetAATCourseTarget({latitude, longitude}, i, target))) {
+          // no course target : use the point of the sector bisector
+          target = GetAATNeutralTarget(i);
+        }
+
+        Task[i].AATTargetLat = target.latitude;
+        Task[i].AATTargetLon = target.longitude;
 
         UpdateTargetAltitude(Task[i]);
         TargetModified = true;

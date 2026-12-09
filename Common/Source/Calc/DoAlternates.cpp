@@ -28,9 +28,24 @@ void DoAlternates(NMEA_INFO *Basic, DERIVED_INFO *Calculated, int AltWaypoint) {
   // If flying an AAT and working on the RESWP_OPTIMIZED waypoint, then use
   // this "optimized" waypoint to store data for the AAT virtual waypoint.
 
-  if ((AltWaypoint == RESWP_OPTIMIZED) && (gTaskType == task_type_t::AAT)) {
-    WayPointList[RESWP_OPTIMIZED].Latitude = Task[ActiveTaskPoint].AATTargetLat;
-    WayPointList[RESWP_OPTIMIZED].Longitude = Task[ActiveTaskPoint].AATTargetLon;
+  if ((AltWaypoint == RESWP_OPTIMIZED) && (gTaskType == task_type_t::AAT) &&
+      ValidTaskPointFast(ActiveTaskPoint)) {
+    if ((ActiveTaskPoint > 0) && (ActiveTaskPoint == getFinalWaypoint())) {
+      // final leg : use the finish zone border point closest to current position
+      const GeoPoint target = GetFinishTarget(GetCurrentPosition(*Basic));
+      WayPointList[RESWP_OPTIMIZED].Latitude = target.latitude;
+      WayPointList[RESWP_OPTIMIZED].Longitude = target.longitude;
+    } else if ((ActiveTaskPoint == 0) && (StartLine == sector_type_t::LINE) &&
+               ValidTaskPointFast(0) && ValidTaskPointFast(1)) {
+      // AAT start defined as a line : use the same point of the start line as
+      // DistanceToNext(), giving the shortest route through the gate.
+      const GeoPoint target = GetStartLineTarget(GetCurrentPosition(*Basic));
+      WayPointList[RESWP_OPTIMIZED].Latitude = target.latitude;
+      WayPointList[RESWP_OPTIMIZED].Longitude = target.longitude;
+    } else {
+      WayPointList[RESWP_OPTIMIZED].Latitude = Task[ActiveTaskPoint].AATTargetLat;
+      WayPointList[RESWP_OPTIMIZED].Longitude = Task[ActiveTaskPoint].AATTargetLon;
+    }
     WaypointAltitudeFromTerrain(&WayPointList[RESWP_OPTIMIZED]);
     int wp_idx = Task[ActiveTaskPoint].Index;
     WayPointList[RESWP_OPTIMIZED].Altitude = WayPointList[wp_idx].Altitude;

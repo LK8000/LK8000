@@ -70,20 +70,24 @@ void TerrainFootprint(NMEA_INFO *Basic, DERIVED_INFO *Calculated) {
     // we can reach the next waypoint.
     
     double lat_wp, lon_wp; // location of footprint "center"
-    bool AATandMTP  = ACTIVE_WP_IS_AAT_AREA; // MTP: mid-task point
+    // Use the AAT target only for real AAT tasks. Do not use UseAATTarget()
+    // here: it also returns true for GP tasks, and a GP task with route
+    // optimization off has no valid "optimized" target, so it must fall back
+    // to the current task waypoint below.
+    bool IsAAT      = (gTaskType == task_type_t::AAT);
     bool DoOptRoute = DoOptimizeRoute();
     int  wp_index = 0; // index for WayPointCalc and WayPointList
     
-    if (DoOptRoute || AATandMTP) {
-      // The next line is just to force an immediate refresh of
-      // arrival altitude for an AAT or "optimized" virtual WP.
-      // Without this, the glide line could briefly (1-2 seconds)
-      // be drawn using the arrival altitude of the previously-
-      // active WP.
+    if (DoOptRoute || IsAAT) {
+      // Refresh the "optimized" virtual waypoint before use : its target may
+      // have moved after the DoAlternates() call of DoCalculations() (AAT
+      // target update, auto optimise), and this footprint is also calculated
+      // when the map is not shared (pan), where DoCalculations() doesn't
+      // update it.
       DoAlternates(Basic, Calculated, RESWP_OPTIMIZED);
       wp_index = RESWP_OPTIMIZED;
-      lat_wp   = Task[ActiveTaskPoint].AATTargetLat;
-      lon_wp   = Task[ActiveTaskPoint].AATTargetLon;
+      lat_wp   = WayPointList[wp_index].Latitude;
+      lon_wp   = WayPointList[wp_index].Longitude;
     } else {
       wp_index = TASKINDEX;
       lat_wp   = WayPointList[TASKINDEX].Latitude;

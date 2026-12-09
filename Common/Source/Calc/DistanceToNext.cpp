@@ -9,6 +9,7 @@
 #include "externs.h"
 #include "NavFunctions.h"
 #include "AATDistance.h"
+#include "Geographic/GeoPoint.h"
 
 extern double AATCloseBearing(NMEA_INFO *Basic, DERIVED_INFO *Calculated);
 
@@ -25,6 +26,21 @@ void DistanceToNext(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
       if(DoOptimizeRoute()) {
         w0lat = Task[ActiveTaskPoint].AATTargetLat;
         w0lon = Task[ActiveTaskPoint].AATTargetLon;
+      } else if (UseAATTarget() && (ActiveTaskPoint > 0) &&
+                 (ActiveTaskPoint == getFinalWaypoint())) {
+        // active waypoint is the finish : use the point of the finish zone
+        // boundary closest to the current position.
+        const GeoPoint target = GetFinishTarget({Basic->Latitude, Basic->Longitude});
+        w0lat = target.latitude;
+        w0lon = target.longitude;
+      } else if ((gTaskType == task_type_t::AAT) && (ActiveTaskPoint == 0)
+                 && (StartLine == sector_type_t::LINE)
+                 && ValidTaskPointFast(0) && ValidTaskPointFast(1)) {
+        // AAT start defined as a line : guide to the point of the start line
+        // giving the shortest route through the gate to the next turnpoint.
+        const GeoPoint target = GetStartLineTarget({Basic->Latitude, Basic->Longitude});
+        w0lat = target.latitude;
+        w0lon = target.longitude;
       } else {
         w0lat = WayPointList[TASKINDEX].Latitude;
         w0lon = WayPointList[TASKINDEX].Longitude;
