@@ -473,25 +473,37 @@ bool IsSameText(const TCHAR* text, const TCHAR* token) {
 }
 
 /**
- * Language files use several synonyms for "ON" and "OFF" enum items :
- *   ON  : "ON" (_@M958_), "Enabled" (_@M259_), "ON" (_@M894_), "ENABLED" (_@M1643_)
- *   OFF : "OFF" (_@M959_), "Disabled" (_@M239_), "OFF" (_@M491_), "Off" (_@M499_),
- *         "Disabled" (_@M1269_), "DISABLED" (_@M1600_)
- * @return true if text is one of the localized "ON" or "OFF" text.
+ * Language files use several synonyms for "ON" enum item :
+ *   "ON" (_@M958_), "Enabled" (_@M259_), "ON" (_@M894_), "ENABLED" (_@M1643_)
+ * @return true if text is one of the localized "ON" text.
  */
-bool IsOnOffText(const TCHAR* text, bool bOn) {
-  if (bOn) {
-    return IsSameText(text, MsgToken<958>()) ||
-           IsSameText(text, MsgToken<259>()) ||
-           IsSameText(text, MsgToken<894>()) ||
-           IsSameText(text, MsgToken<1643>());
-  }
+bool IsOnText(const TCHAR* text) {
+  return IsSameText(text, MsgToken<958>()) ||
+         IsSameText(text, MsgToken<259>()) ||
+         IsSameText(text, MsgToken<894>()) ||
+         IsSameText(text, MsgToken<1643>());
+}
+
+/**
+ * Language files use several synonyms for "OFF" enum item :
+ *   "OFF" (_@M959_), "Disabled" (_@M239_), "OFF" (_@M491_), "Off" (_@M499_),
+ *   "Disabled" (_@M1269_), "DISABLED" (_@M1600_)
+ * @return true if text is one of the localized "OFF" text.
+ */
+bool IsOffText(const TCHAR* text) {
   return IsSameText(text, MsgToken<959>()) ||
          IsSameText(text, MsgToken<239>()) ||
          IsSameText(text, MsgToken<491>()) ||
          IsSameText(text, MsgToken<499>()) ||
          IsSameText(text, MsgToken<1269>()) ||
          IsSameText(text, MsgToken<1600>());
+}
+
+/**
+ * @return true if text is one of the localized "ON" or "OFF" text.
+ */
+bool IsOnOffText(const TCHAR* text) {
+  return IsOnText(text) || IsOffText(text);
 }
 
 }  // namespace
@@ -650,20 +662,17 @@ bool DataFieldEnum::IsOnOffSetting() const {
   if (mEntries.size() != 2) {
     return false;
   }
-  bool bOn = false;
-  bool bOff = false;
-  for (const auto& entry : mEntries) {
-    bOn = bOn || IsOnOffText(entry.mText.c_str(), true);
-    bOff = bOff || IsOnOffText(entry.mText.c_str(), false);
-  }
-  return (bOn && bOff);
+  const TCHAR* first = mEntries[0].mText.c_str();
+  const TCHAR* second = mEntries[1].mText.c_str();
+  // both items must be an "ON" or "OFF" text, and not the same one
+  return IsOnOffText(first) && IsOnOffText(second) && (IsOnText(first) != IsOnText(second));
 }
 
 bool DataFieldEnum::IsOn() const {
   if (!IsOnOffSetting() || (mValue >= mEntries.size())) {
     return false;
   }
-  return IsOnOffText(mEntries[mValue].mText.c_str(), true);
+  return IsOnText(mEntries[mValue].mText.c_str());
 }
 
 void DataFieldEnum::ToggleOnOff() {
@@ -672,7 +681,7 @@ void DataFieldEnum::ToggleOnOff() {
   }
   const bool bOn = !IsOn();
   for (const auto& entry : mEntries) {
-    if (IsOnOffText(entry.mText.c_str(), bOn)) {
+    if (bOn ? IsOnText(entry.mText.c_str()) : IsOffText(entry.mText.c_str())) {
       Set(entry.index);
       return;
     }
@@ -2393,17 +2402,9 @@ bool WndProperty::OnKeyDown(unsigned KeyCode) {
             if (IsCheckBox()) {
                 // "ON/OFF" setting : value is switched with LEFT/RIGHT keys,
                 // RETURN/SPACE show help.
-                // first key down only : help dialog is modal, so key auto repeat
-                // must be ignored
-                if (!mKeyPressed) {
-                    mKeyPressed = true;
-                    if (!GetReadOnly() && !HasHelpText()) {
-                        // nothing to explain : keep value switchable without arrows
-                        ToggleCheckBox();
-                    } else {
-                        OnHelp();
-                    }
-                }
+                // action is taken on key release (see OnKeyUp) : opening the
+                // modal help while the key is still down would let key auto
+                // repeat arm its close button, and the release close it.
                 return true;
             }
             if (KeyCode == KEY_RETURN) {
@@ -2428,7 +2429,13 @@ bool WndProperty::OnKeyUp(unsigned KeyCode) {
     const unsigned key = (KeyCode & 0xffff);
 
     if (IsCheckBox() && (key == KEY_RETURN || key == KEY_SPACE)) {
-        mKeyPressed = false;
+        // key auto repeat is ignored (see OnKeyDown) : one action per press
+        if (!GetReadOnly() && !HasHelpText()) {
+            // nothing to explain : keep value switchable without arrows
+            ToggleCheckBox();
+        } else {
+            OnHelp();
+        }
         return true;
     }
 
@@ -2443,13 +2450,6 @@ bool WndProperty::OnKeyUp(unsigned KeyCode) {
     return false;
 }
 
-void WndProperty::OnKillFocus() {
-    // don't keep pending key state : key release could be delivered to the
-    // help dialog which take focus
-    mKeyPressed = false;
-    WindowControl::OnKillFocus();
-}
-
 extern BOOL dlgKeyboard(WndProperty* theProperty);
 
 bool WndProperty::OnLButtonDown(const POINT& Pos){
@@ -2458,9 +2458,12 @@ bool WndProperty::OnLButtonDown(const POINT& Pos){
     if (!GetReadOnly())  // when they click on the label
     {
       if (IsCheckBox()) {
-        // "ON/OFF" setting : click on the caption show help,
+        // "ON/OFF" setting : click on the caption or on the help icon show help,
         // any click on the value area (including the box) switch the value
-        if (HasHelpText() && IsCaptionPos(Pos)) {
+        RECT rcHelp;
+        if (GetHelpIconRect(rcHelp) && PtInRect(&rcHelp, Pos)) {
+          OnHelp();
+        } else if (HasHelpText() && IsCaptionPos(Pos)) {
           OnHelp();
         } else {
           ToggleCheckBox();
@@ -2551,9 +2554,15 @@ int WndProperty::DecValue(void){
  */
 bool WndProperty::GetCheckBoxRect(RECT& rc) const {
 
-  // available space inside the value area
+  // available space inside the value area, left of the help icon
+  RECT rcHelp;
+  int nRight = mEditRect.right;
+  if (GetHelpIconRect(rcHelp)) {
+    nRight = rcHelp.left;
+  }
+
   const int nHeight = mEditRect.bottom - mEditRect.top;
-  const int nWidth = mEditRect.right - mEditRect.left;
+  const int nWidth = nRight - mEditRect.left;
   const int nMaxSize = std::min(nHeight, nWidth);
   if (nMaxSize <= 0) {
     return false;
@@ -2574,6 +2583,35 @@ bool WndProperty::GetCheckBoxRect(RECT& rc) const {
   rc.top = mEditRect.top + (nHeight - nSize) / 2;
   rc.right = rc.left + nSize;
   rc.bottom = rc.top + nSize;
+  return true;
+}
+
+/**
+ * @return rect of the help icon, drawn on the right of the check box,
+ * false if the property has no help text or if there is no room for it.
+ * same geometry is used for painting and for hit testing.
+ */
+bool WndProperty::GetHelpIconRect(RECT& rc) const {
+  if (!HasHelpText()) {
+    return false;
+  }
+
+  const int nHeight = mEditRect.bottom - mEditRect.top;
+  const int nWidth = mEditRect.right - mEditRect.left;
+  if ((nHeight <= 0) || (nWidth <= 0)) {
+    return false;
+  }
+
+  // keep the major part of the value area for the check box
+  const int nSize = std::min(DLGSCALE(14), nWidth / 3);
+  if (nSize <= 0) {
+    return false;
+  }
+
+  rc.right = mEditRect.right - DLGSCALE(1);
+  rc.left = rc.right - nSize;
+  rc.top = mEditRect.top;
+  rc.bottom = mEditRect.bottom;
   return true;
 }
 
@@ -2614,6 +2652,24 @@ void WndProperty::PaintCheckBox(LKSurface& Surface){
                      rcBox.left + nSize*8/10, rcBox.top + nSize*2/10);
     Surface.SelectObject(oldCheckPen);
   }
+}
+
+/**
+ * draw the help icon (question mark) on the right of the check box :
+ * help is not obvious to reach by clicking on the caption only.
+ */
+void WndProperty::PaintHelpIcon(LKSurface& Surface) {
+
+  RECT rcIcon;
+  if (!GetHelpIconRect(rcIcon)) {
+    return;
+  }
+
+  const auto oldFont = Surface.SelectObject(mhValueFont);
+  Surface.SetTextColor(RGB_BLACK);
+  Surface.SetBackgroundTransparent();
+  Surface.DrawText(_T("?"), &rcIcon, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  Surface.SelectObject(oldFont);
 }
 
 /**
@@ -2704,6 +2760,7 @@ void WndProperty::Paint(LKSurface& Surface){
   if (IsCheckBox()) {
     // "ON/OFF" setting is displayed as check box
     PaintCheckBox(Surface);
+    PaintHelpIcon(Surface);
   } else if((mEditRect.right - mEditRect.left) > mBitmapSize) {
     auto oldBrush = Surface.SelectObject(GetReadOnly()?LKBrush_LightGrey:LKBrush_White);
     auto oldPen = Surface.SelectObject(LK_BLACK_PEN);
