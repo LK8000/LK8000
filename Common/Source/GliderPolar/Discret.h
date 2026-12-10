@@ -35,7 +35,7 @@ class Discret : public GliderPolar::Base {
   Discret& operator=(const Discret&) = default;
 
   explicit Discret(Points pts) : points(std::move(pts)) {
-    std::ranges::sort(points, ComparePointByX());
+    std::ranges::sort(points, std::ranges::less{}, &Point::x);
   }
 
   /**
@@ -64,7 +64,7 @@ class Discret : public GliderPolar::Base {
     // The discret polar is considered valid if it contains at least three
     // points sorted by x-coordinate.
     if (points.size() >= 3) {
-      return std::ranges::is_sorted(points, ComparePointByX());
+      return std::ranges::is_sorted(points, std::ranges::less{}, &Point::x);
     }
     return false;
   }
@@ -90,12 +90,6 @@ class Discret : public GliderPolar::Base {
 
  private:
   Points points;
-
-  struct ComparePointByX {
-    bool operator()(const Point& a, const Point& b) const {
-      return a.x < b.x;
-    }
-  };
 };
 
 }  // namespace GliderPolar
