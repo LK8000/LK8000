@@ -541,10 +541,6 @@ void MapWindow::RenderAirspace(LKSurface& Surface, const RECT& rc_input) {
 
     // draw target symbolic line
 
-    bool bConicalFinal = false;
-    double Slope = 0.0, VOpt = 0.0, Sink = 0.0;
-    POINT BestReach = {0,0};
-
     if (overindex >= 0) {
         int iWpPos = CalcDistanceCoordinat(wpt_dist, &sDia);
         if ((getsideviewpage == IM_NEXT_WP) && (Current_Multimap_SizeY < SIZE4)) {
@@ -741,7 +737,6 @@ void MapWindow::RenderAirspace(LKSurface& Surface, const RECT& rc_input) {
         double altarriv = 0;
         if (fSplitFact >= ADDITIONAL_INFO_THRESHOLD) goto _after_additionals;
         if (wpt_altarriv == wpt_altarriv_mc0) goto _skip_mc0;
-        if(bConicalFinal) goto _skip_mc0;
 
         //
         // ALTITUDE ARRIVAL AT MACCREADY 0
@@ -838,38 +833,6 @@ _skip_mc0:
         //
         // FINAL GLIDE MACCREADY
         //
-  if(bConicalFinal) {
-    double mc = (Sink * Slope + VOpt) / Slope;
-    if( fabs(mc-MACCREADY) > 0.05 ) {
-      lk::snprintf(text, TEXT("Mc %3.1f @%.0f%s"),
-                Units::ToVerticalSpeed(mc),
-                Units::ToHorizontalSpeed(VOpt),
-                Units::GetHorizontalSpeedName());
-
-      x = BestReach.x - tsize.cx - NIBLSCALE(5);
-      if (bDrawRightSide) {
-          x = BestReach.x + NIBLSCALE(5);
-      }
-      Surface.GetTextSize(text, &tsize);
-      int yn = BestReach.y;
-      if(mc > MACCREADY) {
-        if(yn > y + tsize.cy) {
-          y=yn;
-        } else {
-          y+= (int)(1.2*tsize.cy);
-        }
-      } else {
-        if(yn-tsize.cy > y ) {
-          y=tsize.cy + y;
-        } else {
-          y-= (int)(1.2*tsize.cy);
-        }
-      }
-      Surface.SelectObject(LKBrush_Nlight);
-      MapWindow::LKWriteBoxedText(Surface, rc, text,  x, y, WTALIGN_LEFT, RGB_BLACK, RGB_BLACK);
-     }
-  } else {
-
         if (wpt_altarriv_mc0 > 0) {
 
             LKASSERT((wpt_dist + 1) != 0);
@@ -926,7 +889,6 @@ _skip_mc0:
             MapWindow::LKWriteBoxedText(Surface, rc, text, x, y, WTALIGN_LEFT, RGB_BLACK, RGB_BLACK);
 
         }
-  }
 
 _after_additionals:
 
