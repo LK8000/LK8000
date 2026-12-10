@@ -10,6 +10,7 @@
  */
 #include "externs.h"
 #include "FilePort.h"
+#include <algorithm>
 #include <functional>
 #include "utils/stringext.h"
 #include "OS/Sleep.h"
@@ -76,107 +77,159 @@ int32_t GGA_RMC_seconds(const char *StrTime) {
 }
 
 
+namespace {
 
-unsigned FilePort::RxThread()
-{
+// Above this replay rate, calculations and statistics cannot be accurate
+// anymore (see the help text of the replay dialog) : the replay is then only a
+// "fast forward" which jump over the sentences instead of replaying all of them.
+constexpr int REPLAY_MAX_ACCURATE_RATE = 10;
 
+// Maximum duration to wait for the next sentence : a longer gap in the log is
+// considered as a break without data, and is jumped over.
+constexpr unsigned REPLAY_MAX_WAIT_MS = 10000;
+
+// Wait between two replayed sentences in "fast forward" mode (5 Hz).
+constexpr unsigned REPLAY_FAST_FORWARD_WAIT_MS = 200;
+
+// Replay rate used when "0x" is selected : 0.1x, i.e. one file second every 10s
+constexpr double REPLAY_MIN_RATE = 0.1;
+
+constexpr double SECONDS_PER_DAY = 86400.;
+
+/*
+ * Parse the NMEA time field "HHMMSS[.ss]" of a $GPRMC or $GPGGA sentence into
+ * seconds since midnight, or return a negative value if this field is not a
+ * valid time (empty field, garbage, ...).
+ * The fractional part matters : some loggers record a time with a resolution
+ * better than one second (10Hz devices for example).
+ */
+double NMEATimeSeconds(const char* StrTime) {
+  for (int i = 0; i < 6; ++i) {
+    if (!_istdigit(StrTime[i])) {
+      return -1.;  // not a valid "HHMMSS" field
+    }
+  }
+
+  double Seconds = GGA_RMC_seconds(StrTime);
+
+  const char* p = StrTime;
+  while (_istdigit(*p)) {
+    ++p;
+  }
+  if (*p == '.') {
+    double Scale = 0.1;
+    for (++p; _istdigit(*p); ++p, Scale *= 0.1) {
+      Seconds += (*p - '0') * Scale;
+    }
+  }
+  if (Seconds >= SECONDS_PER_DAY) {
+    return -1.;  // out of range
+  }
+  return Seconds;
+}
+
+}  // namespace
+
+
+unsigned FilePort::RxThread() {
   PeriodClock Timer;
 
   char szString[MAX_NMEA_LEN];
-  char szRef[3][MAX_NMEA_LEN]= {{"nosync"},{"$GPRMC"}, {"$GPGGA"}};
-
-
-  int  nRecv =0;
-  int32_t LastTimeSeconds=0;
-  int32_t TimeInSeconds=0;
+  char szRef[3][MAX_NMEA_LEN] = {{"nosync"}, {"$GPRMC"}, {"$GPGGA"}};
 
   auto& Port = PortConfig[GetPortIndex()];
 
-  int32_t i_skip = 1;
-  int32_t ms =0;
+  // time (seconds since midnight) of the last "sync" sentence read from file
+  double LastFileTime = -1.;
 
   bool opened = false;  // Call devOpen() once at startup
   while (!WaitForStop(5)) {
     if (!opened) {
-        opened = true;
-        devOpen(devGetDeviceOnPort(GetPortIndex()));
+      opened = true;
+      devOpen(devGetDeviceOnPort(GetPortIndex()));
     }
 
-    int32_t speed = Port.ReplaySpeed;
-    #define THRESHOLD 10 // max 10Hz GPS Map refresh
+    const int speed = Port.ReplaySpeed;
+    // "0x" is replayed at 0.1x : one file second every ten seconds
+    const double rate = (speed <= 0) ? REPLAY_MIN_RATE : double(speed);
 
-    nRecv =  ReadLine(szString, MAX_NMEA_LEN-1);
-
-    if(speed == 0)  
-      m_dwWaitTime = 10000;  //  ( 0 = 0.1Hz GPS  )
-    else
-      m_dwWaitTime = 1000/speed; // default factor as Hz
-
-    if(Port.ReplaySync == 0) // Timer only?
-    {
-      ms = m_dwWaitTime - Timer.ElapsedUpdate();
-      if((ms > 0)&&(ms < 10000))
-      {
-        Sleep(ms); 
-        Timer.Update();
-      }
-      LastTimeSeconds = TimeInSeconds;     
+    int nRecv = ReadLine(szString, MAX_NMEA_LEN - 1);
+    if (nRecv <= 0) {
+      // end of file : nothing left to replay
+      WaitForStop(200);
+      continue;
     }
-    else
-    {
-      if( strncmp (szString,szRef[Port.ReplaySync], 6) ==0)
-      {
-        TimeInSeconds = GGA_RMC_seconds(&szString[7]);
 
-        if(speed ==0)
-        {
-          i_skip = 1;
-        }
-        else
-        {
-          if(speed <= THRESHOLD)  
-          {
-            m_dwWaitTime = 1000/speed; // up to 10Hz
-            i_skip = 1;
-          }
-          else
-          {
-            m_dwWaitTime = 1000/5;  //  ( 5Hz refresh  )
-            i_skip = speed/5;       // skip all data in between      
-          }
-        }
+    // duration to wait before replaying this sentence
+    unsigned WaitTime = 0;
 
-        long LineCnt=0;
-        while ((nRecv >= 0) && ((TimeInSeconds-LastTimeSeconds) < i_skip ) && (LineCnt < (i_skip *50)))
-        {
-          nRecv =  ReadLine(szString, MAX_NMEA_LEN-1);
-          LineCnt++;
-          if( strncmp (szString,szRef[Port.ReplaySync], 6) ==0)
-          {
-            LineCnt =0;
-            TimeInSeconds = GGA_RMC_seconds(&szString[7]);
+    if (Port.ReplaySync == 0) {
+      // "Timer" mode : the file does not carry any time information, so one
+      // sentence is replayed for each period (rate is a number of sentence/s)
+      WaitTime = static_cast<unsigned>(
+          std::min(1000. / rate, double(REPLAY_MAX_WAIT_MS)));
+    } else if (strncmp(szString, szRef[Port.ReplaySync], 6) == 0) {
+      double FileTime = NMEATimeSeconds(&szString[7]);
+      if (FileTime >= 0.) {  // ignore sentences without a valid time
+        if (rate > REPLAY_MAX_ACCURATE_RATE) {
+          // Above 10x, results are inaccurate anyway : the replay is only a
+          // "fast forward" to a given point of the flight, so we jump over the
+          // sentences instead of replaying all of them.
+          const double JumpTime = rate * (REPLAY_FAST_FORWARD_WAIT_MS / 1000.);
+          while ((LastFileTime >= 0.) && ((FileTime - LastFileTime) < JumpTime)) {
+            nRecv = ReadLine(szString, MAX_NMEA_LEN - 1);
+            if (nRecv <= 0) {
+              break;
+            }
+            if (strncmp(szString, szRef[Port.ReplaySync], 6) == 0) {
+              const double ReadTime = NMEATimeSeconds(&szString[7]);
+              if (ReadTime >= 0.) {
+                FileTime = ReadTime;
+              }
+            }
+          }
+          WaitTime = REPLAY_FAST_FORWARD_WAIT_MS;
+        } else if (LastFileTime >= 0.) {
+          // All the sentences of the track are replayed, the rate only compress
+          // the file time between two of them : a sentence is never skipped,
+          // otherwise all calculations based on the time elapsed between two
+          // samples (vario, averages, statistics, ...) would be wrong.
+          double ElapsedTime = FileTime - LastFileTime;
+          if (ElapsedTime < 0.) {
+            ElapsedTime += SECONDS_PER_DAY;  // midnight rollover
+          }
+          if (ElapsedTime > 0.) {
+            WaitTime = static_cast<unsigned>(std::min(
+                ElapsedTime * 1000. / rate, double(REPLAY_MAX_WAIT_MS)));
           }
         }
-
-        ms = m_dwWaitTime - Timer.ElapsedUpdate();         
-        if((ms > 0)&&(ms < 10000))
-        {
-          Sleep(ms); 
-          Timer.Update();
-        }
-        LastTimeSeconds = TimeInSeconds;     
+        LastFileTime = FileTime;
       }
     }
 
+    /*
+     * Wait until the sentence is due. The timer is set to the due time instead
+     * of "now", so that the time needed to read and parse the sentences is
+     * compensated and the replay rate stays accurate during long replay.
+     */
+    const int Elapsed = Timer.IsDefined() ? std::max(0, Timer.Elapsed()) : 0;
+    const int Remaining = static_cast<int>(WaitTime) - Elapsed;
 
-    if (nRecv > 0)
-    {
-      if (Port.RawByteData)
-      {
+    m_dwWaitTime = WaitTime;
+
+    if (Remaining > 0) {
+      Timer.UpdateWithOffset(Remaining);
+      WaitForStop(Remaining);  // returns immediately if replay is stopped
+    } else if (WaitTime > 0) {
+      // the replay cannot keep up with the requested rate : restart the
+      // reference instead of accumulating the delay
+      Timer.Update();
+    }
+
+    if (nRecv > 0) {
+      if (Port.RawByteData) {
         ProcessData(szString, nRecv);
-      }
-      else
-      {
+      } else {
         devParseNMEA(GetPortIndex(), szString, &GPS_INFO);
       }
       AddStatTx(nRecv);

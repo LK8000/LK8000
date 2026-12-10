@@ -154,7 +154,7 @@
     "_@H000405_": "Custom RIGHT key is obtained by clicking on the right part of the bottom bar for at least some time.\nBelow this time, the click will rotate as usual the LK8000 bottombar stripes.\nSee the manual for all combinations.  Default is no action.",
     "_@H000406_": "This key is obtained by clicking on the bottom bar Aircraft Icon for at least some time.\nBelow this time, the click will call up menu, as usual.\nSee the manual for all combinations.  Default is no action.",
     "_@H000407_": "[deprecated]",
-    "_@H000450_": "Time acceleration of replay.\nSet to 0 for pause, 1 for normal real-time replay. Over 10x all calculations and statistics will be wrong:\ngood only for a fast forward to a certain flight point.",
+    "_@H000450_": "Time acceleration of replay.\nSet to 0 for pause, 1 for normal real-time replay. Up to 10x all data are replayed and calculations remain accurate. Over 10x the replay is only a fast forward to a certain flight point: data are skipped, so calculations and statistics will be wrong.",
     "_@H000460_": "This sets the task point for review.",
     "_@H000461_": "For AAT tasks, this setting can be used to adjust the target points within the AAT sectors.\nLarger values move the target points to produce larger task distances,\nsmaller values move the target points to produce smaller task distances.",
     "_@H000462_": "For AAT tasks, this setting can be used to adjust the target points within the AAT sectors.  Positive values rotate the range line c\nlockwise, negative values rotate the range line counterclockwise.",

@@ -10,13 +10,95 @@
 #include "Logger.h"
 #include "InputEvents.h"
 #include "Dialogs.h"
-#include <time.h>
+#include <algorithm>
+#include <atomic>
 #include "NavFunctions.h"
 #include "LocalPath.h"
+#include "OS/Sleep.h"
+#include "Thread/Thread.hpp"
+#include "Time/PeriodClock.hpp"
 
 extern int NumLoggerBuffered;
 
 // #define DEBUG_REPLAY 1
+
+namespace {
+
+// Maximum update rate of the replay thread : whatever the acceleration factor,
+// the replay is never updated faster than this.
+constexpr double REPLAY_MAX_UPDATE_RATE = 50.;  // Hz
+
+// Minimum and maximum interval between two updates of the replay.
+constexpr double REPLAY_MIN_UPDATE_PERIOD_MS = 1000. / REPLAY_MAX_UPDATE_RATE;
+constexpr double REPLAY_MAX_UPDATE_PERIOD_MS = 1000.;
+
+// "Stop" request is checked at least this often while waiting for next update.
+constexpr unsigned REPLAY_SLEEP_STEP_MS = 25;
+
+// Polling period of the replay thread when there's nothing to replay.
+constexpr unsigned REPLAY_IDLE_STEP_MS = 100;
+
+/*
+ * The replay is driven by its own thread : the update rate follows the
+ * acceleration factor, so that each update replays about one second of track
+ * (1Hz at 1x, 10Hz at 10x, ...). The calculations and the screen are refreshed
+ * at the same rate, so the flight is replayed smoothly and no point is skipped.
+ *
+ * UpdateInternal() also caps the time advance of one update : if this thread is
+ * late (slow device, heavy calculations) the replay is slowed down instead of
+ * jumping over the track.
+ */
+class ReplayDriver final : public Thread {
+ public:
+  ReplayDriver() : Thread("ReplayDriver") {}
+
+  ~ReplayDriver() override {
+    Stop();
+  }
+
+  void Stop() {
+    _stop.store(true, std::memory_order_release);
+    Join();
+    _stop.store(false, std::memory_order_relaxed);
+  }
+
+ private:
+  void Run() override {
+    while (!_stop.load(std::memory_order_acquire)) {
+      if (ReplayLogger::Update()) {
+        TriggerGPSUpdate();
+        WaitNextUpdate();
+      } else {
+        // End of file (or replay stopped by user) : stay alive but idle until
+        // Stop() is requested, so that this thread can always be joined the
+        // standard way (a finished thread is not joinable on all platforms).
+        Sleep(REPLAY_IDLE_STEP_MS);
+      }
+    }
+  }
+
+  void WaitNextUpdate() const {
+    int Wait = UpdatePeriod();
+    while ((Wait > 0) && !_stop.load(std::memory_order_acquire)) {
+      const int Step = std::min(Wait, static_cast<int>(REPLAY_SLEEP_STEP_MS));
+      Sleep(Step);
+      Wait -= Step;
+    }
+  }
+
+  // one update per replayed second of track
+  static int UpdatePeriod() {
+    const double Period = 1000. / std::max(ReplayLogger::TimeScale, 1.);
+    return static_cast<int>(std::clamp(
+        Period, REPLAY_MIN_UPDATE_PERIOD_MS, REPLAY_MAX_UPDATE_PERIOD_MS));
+  }
+
+  std::atomic<bool> _stop = false;
+};
+
+ReplayDriver replay_driver;
+
+}  // namespace
 
 bool ReplayLogger::ReadLine(TCHAR *buffer) {
   static FILE *fp = NULL;
@@ -138,8 +220,11 @@ bool ReplayLogger::ReadPoint(double *Time,
 
 
 TCHAR ReplayLogger::FileName[MAX_PATH+1];
-bool ReplayLogger::Enabled = false;
+std::atomic<bool> ReplayLogger::Enabled = false;
 double ReplayLogger::TimeScale = 1.0;
+std::atomic<bool> ReplayLogger::Inc1 = false;
+std::atomic<bool> ReplayLogger::Inc2 = false;
+
 
 bool ReplayLogger::IsEnabled(void) {
   return Enabled;
@@ -301,49 +386,50 @@ private:
 double ReplayTime=0;
 
 bool ReplayLogger::UpdateInternal(void) {
-  static bool init=true;
+  static bool init = true;
+  static CatmullRomInterpolator cli;
+  static PeriodClock Realtime;
 
   if (!Enabled) {
     init = true;
-    ReadLine(NULL); // close file
+    ReadLine(NULL);  // close file
     Enabled = true;
   }
 
-  static CatmullRomInterpolator cli;
-
-  time_t rawtime;
-  struct tm tm_temp= {};
-  struct tm * timeinfo;
-  time (&rawtime);
-  timeinfo = gmtime_r(&rawtime, &tm_temp);
-
-  static double time_lstart = 0;
-
-  if (init) {
-    time_lstart = 0;
-  }
-  static double time=0;
-  double deltatimereal;
-
   bool finished = false;
 
-  double timelast = time;
-
-  time = (timeinfo->tm_hour*3600+timeinfo->tm_min*60+timeinfo->tm_sec-time_lstart);
-  deltatimereal = time-timelast;
-
+  /*
+   * Advance the virtual replay time from the real time elapsed since the
+   * previous update (monotonic clock, in millisecond).
+   * The update rate is driven by ReplayDriver : it follows the acceleration
+   * factor, so that each update replay about one second of track. No point is
+   * skipped, and all calculations based on the time elapsed between two fixes
+   * (vario, averages, statistics, snail trail, ...) stay accurate.
+   */
+  double deltatimereal = 0.;
   if (init) {
-#if DEBUG_REPLAY
-    StartupStore(_T("........ REPLAY: UpdateInternal init\n"));
-#endif
-    time_lstart = time;
-    time = 0;
-    deltatimereal = 0;
+    // (re)start of the replay
+    Realtime.Update();
     ReplayTime = 0;
     cli.Reset();
+  } else {
+    deltatimereal = Realtime.ElapsedUpdate() / 1000.;
   }
 
-  ReplayTime += TimeScale*deltatimereal;
+  // Never replay more than this much of the track in one update, otherwise a
+  // late update would jump over the track instead of replaying it.
+  const double MaxTimeStep = std::max(1.0, TimeScale / REPLAY_MAX_UPDATE_RATE);
+  ReplayTime += std::min(std::max(TimeScale, 0.) * deltatimereal, MaxTimeStep);
+
+  // seek requests : "+1 minute" and "+5 minutes" are requested with these
+  // flags (dialog buttons or keyboard), they are applied here because this is
+  // the only thread which modify the replay time.
+  if (Inc1.exchange(false)) {
+    ReplayTime += 60;
+  }
+  if (Inc2.exchange(false)) {
+    ReplayTime += 300;
+  }
 
 #if DEBUG_REPLAY
   TCHAR tutc[20];
@@ -405,7 +491,11 @@ bool ReplayLogger::UpdateInternal(void) {
     #if DEBUG_REPLAY
     StartupStore(_T("......... REPLAY: FINISHED\n"));
     #endif
-    Stop();
+    // Do NOT call Stop() here : we are running in the replay thread, and Stop()
+    // wait for this thread to end. Just release the replay, so that the thread
+    // can end by itself.
+    Enabled = false;
+    ReadLine(NULL);  // close the file
   }
   init = false;
 
@@ -414,20 +504,22 @@ bool ReplayLogger::UpdateInternal(void) {
 
 
 void ReplayLogger::Stop(void) {
-  ReadLine(NULL); // close the file
-  if (Enabled) {
-    LockFlightData();
-    GPS_INFO.Speed = 0;
-    UnlockFlightData();
-  }
+  // stop the replay thread first : it is the only one reading the file and
+  // updating the replay state while the replay is running.
+  replay_driver.Stop();
+
   Enabled = false;
+  ReadLine(NULL);  // close the file
+
+  LockFlightData();
+  GPS_INFO.Speed = 0;
+  UnlockFlightData();
 }
 
 
 void ReplayLogger::Start(void) {
-  if (Enabled) {
-    Stop();
-  }
+  Stop();  // stop any previous replay, and join its thread
+
   flightstats.Reset();
   if (!UpdateInternal()) {
     MessageBoxX(
@@ -436,6 +528,13 @@ void ReplayLogger::Start(void) {
 	// LKTOKEN  _@M305_ = "Flight replay"
 		MsgToken<305>(),
 		mbOk);
+    return;
+  }
+
+  // the replay is now driven by its own thread, at the replayed rate
+  if (!replay_driver.Start()) {
+    StartupStore(_T(". ReplayLogger : failed to start replay thread%s"), NEWLINE);
+    Stop();
   }
 }
 
@@ -455,9 +554,13 @@ void ReplayLogger::SetFilename(const TCHAR *name) {
 }
 
 bool ReplayLogger::Update(void) {
-  if (!Enabled)
+  if (!Enabled) {
     return false;
+  }
 
-  Enabled = UpdateInternal();
-  return Enabled;
+  if (!UpdateInternal()) {
+    Enabled = false;
+    return false;
+  }
+  return true;
 }

@@ -1020,11 +1020,10 @@ void MapWindow::_OnKeyDown(unsigned KeyCode) {
                 }
             } else {
                 // ReplayLogger::IsEnabled()
-                extern double ReplayTime;
                 switch (KeyCode) {
                     case KEY_PRIOR: // VK_PRIOR PAGE UP
                         PlayResource(TEXT("IDR_WAV_CLICK"));
-                        ReplayTime += 300;
+                        ReplayLogger::Inc2 = true;  // +5 minutes
                         return;
                     case KEY_UP: // VK_UP
                         PlayResource(TEXT("IDR_WAV_CLICK"));
@@ -1037,7 +1036,7 @@ void MapWindow::_OnKeyDown(unsigned KeyCode) {
                         return;
                     case KEY_RIGHT: // VK_RIGHT
                         PlayResource(TEXT("IDR_WAV_CLICK"));
-                        ReplayTime += 60;
+                        ReplayLogger::Inc1 = true;  // +1 minute
                         return;
                 }
             }

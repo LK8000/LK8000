@@ -2,6 +2,7 @@
 #define AFX_LOGGER_H__695AAC30_F401_4CFF_9BD9_FE62A2A2D0D2__INCLUDED_
 
 #include "Defines.h"
+#include <atomic>
 
 void StartLogger();
 void LogPoint(const NMEA_INFO& info, const char* event = nullptr);
@@ -24,6 +25,7 @@ bool CheckDeclaration(void);
 
 class ReplayLogger {
  public:
+  static std::atomic<bool> Inc1, Inc2;
   static bool Update(void);
   static void Stop(void);
   static void Start(void);
@@ -32,9 +34,9 @@ class ReplayLogger {
   static bool IsEnabled(void);
   static double TimeScale;
  private:
-  static bool UpdateInternal(void);
+  static bool UpdateInternal(void);  
   static bool ReadLine(TCHAR *buffer);
-  static bool Enabled;
+  static std::atomic<bool> Enabled;
   static bool ScanBuffer(TCHAR *buffer, double *Time, double *Latitude,
 			 double *Longitude, double *Altitude);
   static bool ReadPoint(double *Time,
