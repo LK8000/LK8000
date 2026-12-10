@@ -20,24 +20,51 @@ static constexpr double inv_k2 = 1.0 / k2;
 //
 double AirDensitySinkRate(double ias, double qnhaltitude) {
 
-    double sinkias = GlidePolar::SinkRate(ias)*AirDensityRatio(QNHAltitudeToQNEAltitude(qnhaltitude));
+    double sinktas = GlidePolar::SinkRate(ias)*AirDensityRatio(QNHAltitudeToQNEAltitude(qnhaltitude));
 
     // this can actually happen with a bad polar file loaded!
-    BUGSTOP_LKASSERT(sinkias<=0);
-    if (sinkias>0) sinkias=0;
-    return sinkias;
+    BUGSTOP_LKASSERT(sinktas<=0);
+    if (sinktas>0) sinktas=0;
+    return sinktas;
 }
 
 
+//
+// Corrected 2026-12 : physical load-factor transform.
+//   At load n, same CL occurs at ias/sqrt(n). The evaluated polar is scaled
+//   by n * sqrt(n):
+//       w_n(ias) = n * sqrt(n) * w_1g(ias/sqrt(n))
+//   AirDensityRatio is applied ONCE to the total : the whole value is
+//   consistently in the true (TAS-vertical) domain, including the gload part.
+//
 double AirDensitySinkRate(double ias, double qnhaltitude, double gload) {
 
-    double w0 = AirDensitySinkRate(ias, qnhaltitude);
-    gload = max(0.1,fabs(gload));
-    double v2 = GlidePolar::Vbestld()/max(GlidePolar::Vbestld()/2,ias);
+  // sanitize load factor (also protects sqrt)
+  // Note: fabs() treats inverted and upright flight the same magnitude-wise.
+  // Physically incorrect (inverted polar differs from upright), but acceptable
+  // because: (1) no inverted polar available, (2) inverted flight is rare/brief,
+  // (3) magnitude scaling is a reasonable approximation for vario calculations.
+  const double n = max(0.1, fabs(gload));
+  const double sqn = sqrt(n);
 
-    LKASSERT(GlidePolar::bestld!=0);
-    if (GlidePolar::bestld==0) return -1; // UNMANAGED
-    return w0-(ias/(2*GlidePolar::bestld))* (gload*gload-1)*(v2*v2);
+  // equivalent 1-g airspeed : same CL point on the polar
+  double ias_equiv = ias / sqn;
+
+  // do not extrapolate the polar below min-sink :
+  // the fitted quadratic is unreliable there. (Trade-off : mildly
+  // conservative for extreme n at very low ias.)
+  // should use stall speed (if provided) instead of min-sink for more accurate
+  // low-speed
+  ias_equiv = max(GlidePolar::Vminsink(), ias_equiv);
+
+  // polar evaluated in its native IAS domain, then ONE density
+  // transposition to the true domain for the complete value.
+  double sink = GlidePolar::SinkRate(ias_equiv) * n * sqn
+              * AirDensityRatio(QNHAltitudeToQNEAltitude(qnhaltitude));
+
+  // legacy guard against bad polar files (LP-49 style corruption)
+  BUGSTOP_LKASSERT(sink <= 0);
+  return min(0.0, sink);
 }
 
 
@@ -119,7 +146,10 @@ double AirDensity(double qne_altitude) {
 
   double rho = pow((44330.8-qne_altitude)/42266.5,1.0/0.234969);
   BUGSTOP_LKASSERT(rho>0);
-  if (rho<=0) rho=1; // we always give some pressure for the boys
+  if (rho <= 0) {
+    // fallback to sea level standard air density if calculation fails
+    rho = 1.225;
+  }
   return rho;
 }
 
