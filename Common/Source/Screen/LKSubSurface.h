@@ -18,9 +18,12 @@ class LKSubSurface : public LKSurface {
   LKSubSurface(LKSurface& parent, const RasterPoint& offset,
                const PixelSize& size)
 #ifdef USE_GDI
-      : hDC(parent), nSavedDC(::SaveDC(hDC)) {
-    ::OffsetViewportOrgEx(hDC, offset.x, offset.y, NULL);
-    ::IntersectClipRect(hDC, 0, 0, size.cx, size.cy);
+{
+    Attach(parent);
+    state = SaveState();
+
+    ::OffsetViewportOrgEx(*this, offset.x, offset.y, NULL);
+    ::IntersectClipRect(*this, 0, 0, size.cx, size.cy);
 #else
       : mCanvas(parent, offset, size) {
     Attach(&mCanvas);
@@ -29,16 +32,14 @@ class LKSubSurface : public LKSurface {
 
   ~LKSubSurface() {
 #ifdef USE_GDI
-    ::RestoreDC(hDC, nSavedDC);
-#else
-    Detach();
+    RestoreState(state);
 #endif
+    Detach();
   }
 
  private:
 #ifdef USE_GDI
-  HDC hDC;
-  int nSavedDC;
+  int state;
 #else
   SubCanvas mCanvas;
 #endif
