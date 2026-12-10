@@ -19,7 +19,6 @@
 
 #include "Screen/LKBitmapSurface.h"
 #include "Screen/LKWindowSurface.h"
-#include "Screen/LKSubSurface.h"
 
 #include <functional>
 #include <algorithm>
@@ -33,6 +32,10 @@
 #include "utils/stringext.h"
 #include "LocalPath.h"
 #include "Window/WndMain.h"
+
+#ifndef USE_GDI
+#include "Screen/LKSubSurface.h"
+#endif
 
 // Old selector style has corners smoothed badly looking
 // #define USE_OLD_SELECTOR
@@ -2931,6 +2934,12 @@ void WndListFrame::Paint(LKSurface& Surface) {
 
     if (pChildFrame) {
 
+#ifdef USE_GDI
+        LKBitmapSurface TmpSurface;
+        TmpSurface.Create(Surface, pChildFrame->GetWidth(), pChildFrame->GetHeight());
+        const auto oldFont = TmpSurface.SelectObject(pChildFrame->GetFont());
+#endif
+
         for (int i = 0; i < mListInfo.ItemInPageCount; i++) {
             if (mOnListCallback != NULL) {
                 mListInfo.DrawIndex = mListInfo.TopIndex + i;
@@ -2942,13 +2951,25 @@ void WndListFrame::Paint(LKSurface& Surface) {
             const RasterPoint offset(pChildFrame->GetLeft(),  i * pChildFrame->GetHeight() + ((GetBorderKind()&BORDERTOP) ? DLGSCALE(1) : 0));
             const PixelSize size(pChildFrame->GetWidth(), pChildFrame->GetHeight());
 
+#ifndef USE_GDI
             LKSubSurface TmpSurface(Surface, offset, size);
             TmpSurface.SelectObject(pChildFrame->GetFont());
-            
+#endif
+
             pChildFrame->PaintSelector(true);
             pChildFrame->Paint(TmpSurface);
             pChildFrame->PaintSelector(false);
+
+#ifdef USE_GDI
+            Surface.Copy(
+                    offset.x, offset.y,
+                    size.cx, size.cy,
+                    TmpSurface, 0, 0);
         }
+        TmpSurface.SelectObject(oldFont);
+#else
+        }
+#endif
 
         mListInfo.DrawIndex = mListInfo.ItemIndex;
 
