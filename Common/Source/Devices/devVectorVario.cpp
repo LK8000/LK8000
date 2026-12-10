@@ -9,6 +9,7 @@
 #include "devVectorVario.h"
 #include <charconv>
 #include <cmath>
+#include <optional>
 #include "Comm/device.h"
 #include "devGeneric.h"
 #include "Comm/Bluetooth/gatt_utils.h"
@@ -26,6 +27,16 @@ extern TCHAR szPolarName[80];
 namespace {
 
 using namespace std::string_view_literals;
+
+struct VVStates : public DriverData {
+  std::optional<bool> TEVario;
+};
+
+enum driver_data_tag : unsigned {
+  // 0 is reserved for generic driver data
+  VVStatesTag = 1
+};
+
 
 void GattVario(DeviceDescriptor_t& d, NMEA_INFO& info,
            const std::vector<uint8_t>& data) {
@@ -100,14 +111,37 @@ void GPS(DeviceDescriptor_t& d, NMEA_INFO& info, const std::vector<uint8_t>& dat
   d.Com->ProcessData(reinterpret_cast<const char*>(data.data()), data.size());
 }
 
-#ifndef NDEBUG
 void VarioMode(DeviceDescriptor_t& d, NMEA_INFO& info,
-           const std::vector<uint8_t>& data) {
-  auto value = characteristic_value<uint8_t>(data).get();
-  DebugLog(_T("VarioMode : %d"), value);
-  // TODO : 0 = Classic, 1 = Total energy
+               const std::vector<uint8_t>& data) {
+  try {
+    auto value = characteristic_value<uint8_t>(data).get();
+    auto states = d.get_data<VVStates>(VVStatesTag);
+    if (states) {
+      auto old_mode = states->TEVario;
+      if (value == 0) {
+        states->TEVario = false;
+        if (old_mode != states->TEVario) {
+          StartupStore(_T("VV VarioMode : Classic\n"));
+        }
+      }
+      else if (value == 1) {
+        states->TEVario = true;
+        if (old_mode != states->TEVario) {
+          StartupStore(_T("VV VarioMode : Total energy\n"));
+        }
+      }
+      else {
+        states->TEVario = false;
+        if (old_mode != states->TEVario) {
+          StartupStore(_T("VV VarioMode : Unknown (%d)\n"), value);
+        }
+      }
+    }
+  }
+  catch (const std::exception& e) {
+    DebugLog(_T("[ERR] VarioMode: %s"), to_tstring(e.what()).c_str());
+  }
 }
-#endif
 
 std::vector<std::string_view> SplitNmea(std::string_view sv) {
   std::vector<std::string_view> fields;
@@ -218,9 +252,7 @@ void VectorVario::Install(DeviceDescriptor_t* d) {
             { "2fce4897-0197-47e0-a825-d4777b9a5d67", { &Roll }},
             { "2fce4898-0197-47e0-a825-d4777b9a5d67", { &Pitch }},
             { "2fce4899-0197-47e0-a825-d4777b9a5d67", { &GPS }},
-#ifndef NDEBUG
             { "2fce4903-0197-47e0-a825-d4777b9a5d67", { &VarioMode }},
-#endif
         }}
       },
       { gatt_uuid(0xFFE0), {{ // HM-10 and compatible bluetooth modules
