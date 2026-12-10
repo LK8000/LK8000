@@ -25,6 +25,7 @@
 #include "Bluetooth/gatt_service_table.h"
 #include <initializer_list>
 #include <span>
+#include <type_traits>
 
 #define DEVNAMESIZE 32
 #define	NUMDEV		 6U
@@ -208,12 +209,22 @@ struct DeviceDescriptor_t {
   }
 
   template <typename T>
+    requires std::is_base_of_v<DriverData, T>
   std::shared_ptr<T> get_data(unsigned tag) {
-    auto ib = driver_data.emplace(tag, nullptr);
-    if (ib.second) {
-      ib.first->second = std::make_shared<T>();
+    auto& slot = driver_data[tag];  // creates empty entry if absent
+    auto data = std::dynamic_pointer_cast<T>(slot);
+    if (data) {
+      return data;
     }
-    return std::dynamic_pointer_cast<T>(ib.first->second);
+    if (slot) {  // occupied, but wrong type — that's a bug, not a cache miss
+      throw std::runtime_error(
+          "driver_data tag collision: "
+          "type mismatch for tag " +
+          std::to_string(tag));
+    }
+    data = std::make_shared<T>();
+    slot = data;
+    return data;
   }
 
  private:

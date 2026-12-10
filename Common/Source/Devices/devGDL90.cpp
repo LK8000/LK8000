@@ -246,11 +246,17 @@ BOOL ParseStream(DeviceDescriptor_t* d, std::span<const uint8_t> data,
   if (data.empty()) {
     return TRUE;
   }
-  auto scanner = d->get_data<GDL90frame_scanner>(data_tag::frame_scanner);
-  if (scanner) {
-    scanner->parse(std::move(data), *d, *GPS_INFO);
+  try {
+    auto scanner = d->get_data<GDL90frame_scanner>(data_tag::frame_scanner);
+    if (scanner) {
+      scanner->parse(std::move(data), *d, *GPS_INFO);
+    }
+    return TRUE;
   }
-  return TRUE;
+  catch (const std::exception& e) {
+    Gdl90DebugLog(_T("[ERR] %s"), to_tstring(e.what()).c_str());
+    return FALSE;
+  }
 }
 
 BOOL ParseNMEA(DeviceDescriptor_t* d, const char* String, NMEA_INFO* GPS_INFO) {

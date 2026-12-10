@@ -137,15 +137,20 @@ constexpr unsigned TagAcceleration = 0;
 BOOL OnAcceleration(DeviceDescriptor_t& d, NMEA_INFO& info, uint64_t timestamp,
                     double gx, double gy, double gz) {
   using nanoseconds = std::chrono::nanoseconds;
+  try {
+    auto data = d.get_data<AccelerationData>(TagAcceleration);
+    if (data) {
+      AccelerationData::time_point time{nanoseconds(timestamp)};
+      data->add(time, {gx, gy, gz});
 
-  auto data = d.get_data<AccelerationData>(TagAcceleration);
-  if (data) {
-    AccelerationData::time_point time{nanoseconds(timestamp)};
-    data->add(time, {gx, gy, gz});
-
-    info.Acceleration.update(d, data->average());
+      info.Acceleration.update(d, data->average());
+    }
+    return TRUE;
   }
-  return TRUE;
+  catch (const std::exception& e) {
+    DebugLog(_T("[ERR] OnAcceleration: %s"), to_tstring(e.what()).c_str());
+    return FALSE;
+  }
 }
 
 } // namespace

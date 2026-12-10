@@ -323,17 +323,25 @@ void Fanet(DeviceDescriptor_t& d, NMEA_INFO& info, const std::vector<uint8_t>& d
 }
 
 bool EnableFanet(DeviceDescriptor_t& d) {
+  try {
+    auto settings = d.get_data<FanetSettings>(FanetSettingsTag);
+    if (settings) {
+      // reset regional settings, will be set by SendData
+      settings->current_region = "";  
+    }
+    // check if this must be changed ?
+    d.Com->WriteGattCharacteristic(radio_uuid, spreading_factor_uuid,
+                                   static_cast<int8_t>(spreading_factor::sf_7));
+    d.Com->WriteGattCharacteristic(radio_uuid, coding_rate_uuid,
+                                   static_cast<int8_t>(coding_rate::cr_4_5));
 
-  auto settings = d.get_data<FanetSettings>(FanetSettingsTag);
-  if (settings) {
-    settings->current_region = "";  // reset regional settings, will be set by SendData
+    d.SendData = SendData;
+    return true;
   }
-  // check if this must be changed ?
-  d.Com->WriteGattCharacteristic(radio_uuid, spreading_factor_uuid, static_cast<int8_t >(spreading_factor::sf_7));
-  d.Com->WriteGattCharacteristic(radio_uuid, coding_rate_uuid, static_cast<int8_t >(coding_rate::cr_4_5));
-
-  d.SendData = SendData;
-  return true;
+  catch (std::exception& e) {
+    DebugLog(_T("FlyBeeper::EnableFanet : <%s>"), to_tstring(e.what()).c_str());
+    return false;
+  }
 }
 
 } // namespace
