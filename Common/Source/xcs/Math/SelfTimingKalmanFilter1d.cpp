@@ -49,7 +49,7 @@ SelfTimingKalmanFilter1d::GetMaxDt() const
 }
 
 void
-SelfTimingKalmanFilter1d::Update(unsigned int t_us, double z_abs, double var_z_abs)
+SelfTimingKalmanFilter1d::Update(uint64_t t_us, double z_abs, double var_z_abs)
 {
   /* if we're called too quickly (less than 1us), round dt up to 1us
      to avoid problems in KalmanFilter1d::Update() */
