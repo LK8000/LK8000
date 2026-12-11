@@ -87,6 +87,10 @@ public:
   static bool processNmea(nmea_event ne_id);
   static bool processButton(unsigned MenuId);
   static bool processGlideComputer(gc_event gce_id);
+  // Queue an event recorded in a replay log, to be dispatched by the UI thread.
+  static void processReplayEvent(pt2Event event, const TCHAR* misc);
+  // Discard queued replay events (used when the replay session is stopped).
+  static void clearReplayEvents();
   static void processPopupDetails(const im_object_variant& object);
   static void DoQueuedEvents();
   static void processGo(unsigned event_id);

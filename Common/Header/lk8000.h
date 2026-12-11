@@ -11,6 +11,7 @@
 
 #include "Sizes.h"
 #include <stdint.h>
+#include <atomic>
 #include "Thread/Mutex.hpp"
 #include "Modeltype.h"
 #include "Defines.h"
@@ -29,6 +30,7 @@ extern void UnlockTerrainDataGraphics();
 extern void LockTerrainDataGraphics();
 
 extern void TriggerGPSUpdate();
+bool TriggerReplayGPSUpdate(const std::atomic<bool>& canceled);
 bool CheckLastCalculationRun(unsigned duration);
 
 extern void TriggerVarioUpdate();
