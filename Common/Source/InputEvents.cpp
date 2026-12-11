@@ -44,6 +44,7 @@
 #include "Dialogs/Airspaces/dlgAirspaceDetails.h"
 #include "Calc/Task/TimeGates.h"
 #include "utils/stream_helper.h"
+#include <algorithm>
 #include <regex>
 #include <vector>
 #include <charconv>
@@ -106,9 +107,17 @@ struct object_detail {
   im_object_variant object;
 };
 
+// Event recorded in a replay log. The parameter string is owned by the queue
+// and the handler is always invoked from the UI thread.
+struct replay_event {
+  pt2Event event;
+  tstring misc;
+};
+
 class InputEventQueue {
  public:
-  using event_t = std::variant<gc_event, nmea_event, object_detail>;
+  using event_t =
+      std::variant<gc_event, nmea_event, object_detail, replay_event>;
   using queue_t = std::deque<event_t>;
 
   InputEventQueue() = default;
@@ -135,6 +144,16 @@ class InputEventQueue {
   void clear() {
     const std::lock_guard lock(_mtx);
     _queue.clear();
+  }
+
+  void clearReplayEvents() {
+    const std::lock_guard lock(_mtx);
+    _queue.erase(
+        std::remove_if(_queue.begin(), _queue.end(),
+                       [](const event_t& e) {
+                         return std::holds_alternative<replay_event>(e);
+                       }),
+        _queue.end());
   }
 
  private:
@@ -719,6 +738,16 @@ bool InputEvents::processGlideComputer(gc_event gce_id) {
 }
 
 
+void InputEvents::processReplayEvent(pt2Event event, const TCHAR* misc) {
+  _queue.push(replay_event{event, misc ? misc : _T("")});
+}
+
+
+void InputEvents::clearReplayEvents() {
+  _queue.clearReplayEvents();
+}
+
+
 namespace {
 
 template<typename id_to_event_t, typename event_id_t>
@@ -759,6 +788,13 @@ struct EventVisitor {
 
   void operator()(const object_detail& obj) const {
     std::visit(processPopupDetails_visitor(), obj.object);
+  }
+
+  void operator()(const replay_event& ev) const {
+    if ((ProgramStarted != psNormalOp) || !ev.event) {
+      return;
+    }
+    ev.event(ev.misc.c_str());
   }
 };
 

@@ -14,6 +14,8 @@
 #include "Calc/Vario.h"
 #include "LKInterface.h"
 #include "OS/Sleep.h"
+#include <chrono>
+#include <cstdint>
 
 #ifndef ENABLE_OPENGL
 extern bool OnFastPanning;
@@ -51,8 +53,19 @@ public:
             const ScopeLockCPU cpu;
 #endif
 
+            // Remember which sample was requested before copying it. If a
+            // replay producer publishes a new sample while we are copying, the
+            // new request is acknowledged by the next run only.
+            const uint64_t request = WithLock(mtx, [&]() { return request_id; });
+
             // make local copy before editing...
             UpdateLocalFlightData();
+
+            // This sample is now available in Local_NMEA : allow the replay
+            // producer to publish the next one without overwriting flight data
+            // that calculations still need.
+            WithLock(mtx, [&]() { consumed_id = request; });
+            cond.notify_all();
 
             bool needcalculationsslow = false;
 
@@ -106,7 +119,34 @@ public:
         WithLock(mtx, [&]() {
             new_data = true;
         });
-        cond.notify_one();
+        // There can be more than one waiter (calculation thread and replay
+        // acknowledgment), so wake all of them.
+        cond.notify_all();
+    }
+
+    /*
+     * Publish new data and wait until the calculation thread has copied it.
+     * Used by the replay producer to keep every sample available until it has
+     * been consumed. Returns false if the wait is canceled.
+     */
+    bool PublishAndWait(const std::atomic<bool>& canceled) {
+        std::unique_lock lock(mtx);
+
+        if (!run) {
+            return false;
+        }
+
+        const uint64_t request = ++request_id;
+        new_data = true;
+        cond.notify_all();
+
+        while (consumed_id < request) {
+            if (!run || canceled.load(std::memory_order_acquire)) {
+                return false;
+            }
+            cond.wait_for(lock, std::chrono::milliseconds(5));
+        }
+        return true;
     }
 
     bool CheckLastRun(unsigned duration) {
@@ -118,7 +158,7 @@ public:
         WithLock(mtx, [&]() {
             run = false;
         });
-        cond.notify_one();
+        cond.notify_all();
     }
 
 private:
@@ -162,6 +202,8 @@ private:
     Cond cond;
     bool run = true;
     bool new_data = false;
+    uint64_t request_id = 0;
+    uint64_t consumed_id = 0;
 
     PeriodClock last_run;
 };
@@ -180,6 +222,10 @@ void StopThreadCalculation() {
 
 void TriggerGPSUpdate() {
     _CalculationThread.SignalNewData();
+}
+
+bool TriggerReplayGPSUpdate(const std::atomic<bool>& canceled) {
+    return _CalculationThread.PublishAndWait(canceled);
 }
 
 bool CheckLastCalculationRun(unsigned duration) {

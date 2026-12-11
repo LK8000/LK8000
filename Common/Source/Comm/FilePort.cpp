@@ -62,27 +62,29 @@ bool FilePort::Close() {
 }
 
 int32_t GGA_RMC_seconds(const char *StrTime) {
-  int32_t Hour=0, Minute=0, Second=0;
+  for (int i = 0; i < 6; ++i) {
+    if (!_istdigit(StrTime[i])) {
+      return -1;
+    }
+  }
 
-  if (_istdigit(StrTime[0]) && _istdigit(StrTime[1])) {
-      Hour = (StrTime[0] - '0')*10 + (StrTime[1] - '0');
+  const int32_t Hour = (StrTime[0] - '0') * 10 + (StrTime[1] - '0');
+  const int32_t Minute = (StrTime[2] - '0') * 10 + (StrTime[3] - '0');
+  const int32_t Second = (StrTime[4] - '0') * 10 + (StrTime[5] - '0');
+
+  if ((Hour > 23) || (Minute > 59) || (Second > 60)) {
+    return -1;  // invalid time field
   }
-  if (_istdigit(StrTime[2]) && _istdigit(StrTime[3])) {
-      Minute = (StrTime[2] - '0')*10 + (StrTime[3] - '0');
-  }
-  if (_istdigit(StrTime[4]) && _istdigit(StrTime[5])) {
-      Second = (StrTime[4] - '0')*10 + (StrTime[5] - '0');
-  }
-  return Hour*3600+ Minute * 60 + Second;
+
+  return Hour * 3600 + Minute * 60 + Second;
 }
 
 
 namespace {
 
-// Above this replay rate, calculations and statistics cannot be accurate
-// anymore (see the help text of the replay dialog) : the replay is then only a
-// "fast forward" which jump over the sentences instead of replaying all of them.
-constexpr int REPLAY_MAX_ACCURATE_RATE = 10;
+// Above this replay rate the replay is only a "fast forward" which jumps over
+// the sentences instead of replaying all of them.
+constexpr int REPLAY_MAX_FULL_RATE = 10;
 
 // Maximum duration to wait for the next sentence : a longer gap in the log is
 // considered as a break without data, and is jumped over.
@@ -91,10 +93,26 @@ constexpr unsigned REPLAY_MAX_WAIT_MS = 10000;
 // Wait between two replayed sentences in "fast forward" mode (5 Hz).
 constexpr unsigned REPLAY_FAST_FORWARD_WAIT_MS = 200;
 
+// Maximum number of lines read in one fast-forward step. This bounds the time
+// spent in the scan so that a run of non-sync sentences cannot consume the
+// whole log before the outer loop checks for a stop request.
+constexpr int REPLAY_FAST_FORWARD_MAX_READS = 1000;
+
 // Replay rate used when "0x" is selected : 0.1x, i.e. one file second every 10s
 constexpr double REPLAY_MIN_RATE = 0.1;
 
 constexpr double SECONDS_PER_DAY = 86400.;
+
+/*
+ * Difference between two NMEA times, taking a midnight rollover into account.
+ */
+double ElapsedSeconds(double Time, double LastTime) {
+  double Elapsed = Time - LastTime;
+  if (Elapsed < 0.) {
+    Elapsed += SECONDS_PER_DAY;
+  }
+  return Elapsed;
+}
 
 /*
  * Parse the NMEA time field "HHMMSS[.ss]" of a $GPRMC or $GPGGA sentence into
@@ -104,24 +122,39 @@ constexpr double SECONDS_PER_DAY = 86400.;
  * better than one second (10Hz devices for example).
  */
 double NMEATimeSeconds(const char* StrTime) {
-  for (int i = 0; i < 6; ++i) {
-    if (!_istdigit(StrTime[i])) {
-      return -1.;  // not a valid "HHMMSS" field
-    }
+  const int32_t BaseSeconds = GGA_RMC_seconds(StrTime);
+  if (BaseSeconds < 0) {
+    return -1.;  // not a valid "HHMMSS" field
   }
 
-  double Seconds = GGA_RMC_seconds(StrTime);
+  double Seconds = BaseSeconds;
 
-  const char* p = StrTime;
-  while (_istdigit(*p)) {
-    ++p;
-  }
+  const char* p = StrTime + 6;
   if (*p == '.') {
+    ++p;
+    if (!_istdigit(*p)) {
+      return -1.;  // a decimal point must be followed by at least one digit
+    }
     double Scale = 0.1;
-    for (++p; _istdigit(*p); ++p, Scale *= 0.1) {
+    for (; _istdigit(*p); ++p, Scale *= 0.1) {
       Seconds += (*p - '0') * Scale;
     }
   }
+
+  // The field must end here, either directly after "HHMMSS" or after the
+  // optional fractional part. Anything else (for example "...123junk") is
+  // malformed and must not advance the replay clock.
+  switch (*p) {
+    case '\0':
+    case ',':
+    case '*':
+    case '\r':
+    case '\n':
+      break;
+    default:
+      return -1.;
+  }
+
   if (Seconds >= SECONDS_PER_DAY) {
     return -1.;  // out of range
   }
@@ -143,7 +176,7 @@ unsigned FilePort::RxThread() {
   double LastFileTime = -1.;
 
   bool opened = false;  // Call devOpen() once at startup
-  while (!WaitForStop(5)) {
+  while (!WaitForStop(0)) {
     if (!opened) {
       opened = true;
       devOpen(devGetDeviceOnPort(GetPortIndex()));
@@ -168,25 +201,49 @@ unsigned FilePort::RxThread() {
       // sentence is replayed for each period (rate is a number of sentence/s)
       WaitTime = static_cast<unsigned>(
           std::min(1000. / rate, double(REPLAY_MAX_WAIT_MS)));
-    } else if (strncmp(szString, szRef[Port.ReplaySync], 6) == 0) {
+    } else if ((strncmp(szString, szRef[Port.ReplaySync], 6) == 0) &&
+               (szString[6] == ',')) {
       double FileTime = NMEATimeSeconds(&szString[7]);
       if (FileTime >= 0.) {  // ignore sentences without a valid time
-        if (rate > REPLAY_MAX_ACCURATE_RATE) {
-          // Above 10x, results are inaccurate anyway : the replay is only a
-          // "fast forward" to a given point of the flight, so we jump over the
-          // sentences instead of replaying all of them.
-          const double JumpTime = rate * (REPLAY_FAST_FORWARD_WAIT_MS / 1000.);
-          while ((LastFileTime >= 0.) && ((FileTime - LastFileTime) < JumpTime)) {
+        if (rate > REPLAY_MAX_FULL_RATE) {
+          // Above 10x the replay is only a "fast forward" to a given point of
+          // the flight, so we jump over the sentences instead of replaying all
+          // of them.
+          const double JumpTime = (rate * REPLAY_FAST_FORWARD_WAIT_MS) / 1000.;
+
+          // Keep the last valid sync sentence as a fallback. If the log ends
+          // before the target time is reached, this sentence is still
+          // dispatched, so the outer loop can check for a stop request and
+          // make progress through the file. This also covers the case where
+          // the next valid timestamp is less than one fast-forward step ahead.
+          char szFallback[MAX_NMEA_LEN];
+          int nFallback = nRecv;
+          std::copy(szString, szString + nRecv + 1, szFallback);
+
+          int Reads = 0;
+          while ((LastFileTime >= 0.) &&
+                 (ElapsedSeconds(FileTime, LastFileTime) < JumpTime) &&
+                 (Reads++ < REPLAY_FAST_FORWARD_MAX_READS)) {
             nRecv = ReadLine(szString, MAX_NMEA_LEN - 1);
             if (nRecv <= 0) {
               break;
             }
-            if (strncmp(szString, szRef[Port.ReplaySync], 6) == 0) {
+            if ((strncmp(szString, szRef[Port.ReplaySync], 6) == 0) &&
+                (szString[6] == ',')) {
               const double ReadTime = NMEATimeSeconds(&szString[7]);
               if (ReadTime >= 0.) {
                 FileTime = ReadTime;
+                std::copy(szString, szString + nRecv + 1, szFallback);
+                nFallback = nRecv;
               }
             }
+          }
+
+          if (nRecv <= 0) {
+            // End of file before the target : replay the last valid sync
+            // sentence instead of dropping it.
+            std::copy(szFallback, szFallback + nFallback + 1, szString);
+            nRecv = nFallback;
           }
           WaitTime = REPLAY_FAST_FORWARD_WAIT_MS;
         } else if (LastFileTime >= 0.) {
@@ -194,10 +251,7 @@ unsigned FilePort::RxThread() {
           // the file time between two of them : a sentence is never skipped,
           // otherwise all calculations based on the time elapsed between two
           // samples (vario, averages, statistics, ...) would be wrong.
-          double ElapsedTime = FileTime - LastFileTime;
-          if (ElapsedTime < 0.) {
-            ElapsedTime += SECONDS_PER_DAY;  // midnight rollover
-          }
+          const double ElapsedTime = ElapsedSeconds(FileTime, LastFileTime);
           if (ElapsedTime > 0.) {
             WaitTime = static_cast<unsigned>(std::min(
                 ElapsedTime * 1000. / rate, double(REPLAY_MAX_WAIT_MS)));

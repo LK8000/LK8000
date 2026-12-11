@@ -1023,20 +1023,24 @@ void MapWindow::_OnKeyDown(unsigned KeyCode) {
                 switch (KeyCode) {
                     case KEY_PRIOR: // VK_PRIOR PAGE UP
                         PlayResource(TEXT("IDR_WAV_CLICK"));
-                        ReplayLogger::Inc2 = true;  // +5 minutes
+                        ReplayLogger::SeekOffset.fetch_add(300);  // +5 minutes
                         return;
                     case KEY_UP: // VK_UP
                         PlayResource(TEXT("IDR_WAV_CLICK"));
-                        ReplayLogger::TimeScale++;
+                        ReplayLogger::TimeScale.store(ReplayLogger::TimeScale.load() + 1.);
                         return;
                     case KEY_DOWN: // VK_DOWN
                         PlayResource(TEXT("IDR_WAV_CLICK"));
-                        if (ReplayLogger::TimeScale > 0) ReplayLogger::TimeScale--;
-                        if (ReplayLogger::TimeScale < 0) ReplayLogger::TimeScale = 0; // to be safe
+                        {
+                            double rate = ReplayLogger::TimeScale.load();
+                            if (rate > 0.) rate -= 1.;
+                            if (rate < 0.) rate = 0.;
+                            ReplayLogger::TimeScale.store(rate);
+                        }
                         return;
                     case KEY_RIGHT: // VK_RIGHT
                         PlayResource(TEXT("IDR_WAV_CLICK"));
-                        ReplayLogger::Inc1 = true;  // +1 minute
+                        ReplayLogger::SeekOffset.fetch_add(60);  // +1 minute
                         return;
                 }
             }
