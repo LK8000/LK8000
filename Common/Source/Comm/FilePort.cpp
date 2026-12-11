@@ -280,14 +280,14 @@ unsigned FilePort::RxThread() {
       Timer.Update();
     }
 
-    if (nRecv > 0) {
-      if (Port.RawByteData) {
-        ProcessData(szString, nRecv);
-      } else {
-        devParseNMEA(GetPortIndex(), szString, &GPS_INFO);
-      }
-      AddStatTx(nRecv);
+    // nRecv is always positive here : end of file is handled above, and the
+    // fast-forward scan restores the last valid sentence before leaving.
+    if (Port.RawByteData) {
+      ProcessData(szString, nRecv);
+    } else {
+      devParseNMEA(GetPortIndex(), szString, &GPS_INFO);
     }
+    AddStatTx(nRecv);
   }
 
   return 0UL;
