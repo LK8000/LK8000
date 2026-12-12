@@ -52,7 +52,7 @@ class GlidePolar {
   static double SinkRateFast(const double &MC, const double &v);
 
   static double EquMC(double ias);
-  static double STF(double MC, double Vario, double HeadWind);
+  static double STF(double MC, double Vario, double HeadWind, double qnh_altitude);
 
 
  private:

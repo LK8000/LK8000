@@ -985,15 +985,22 @@ bool MapWindow::LKFormatValue(const short lkindex, const bool lktitle,
 			break;
 
 		// B43 AKA STF
-		case LK_SPEED_DOLPHIN:
-			value=Units::ToHorizontalSpeed(DerivedDrawInfo.VOpt);
-			if (value<0||value>999) value=0; else valid=true;
-			lk::snprintf(BufferValue, TEXT("%d"),(int)round(value));
-			lk::snprintf(BufferUnit, TEXT("%s"),(Units::GetHorizontalSpeedName()));
-			lk::strcpy(BufferTitle, DataOptionsTitle(lkindex));;
+		case LK_SPEED_DOLPHIN: { // IAS Domain
+			const double qnh_altitude = GetCurrentAltitude(DrawInfo);
+			double IASOpt = IndicatedAirSpeed(DerivedDrawInfo.VOpt, QNHAltitudeToQNEAltitude(qnh_altitude));
+			value = Units::ToHorizontalSpeed(IASOpt);
+			if (value < 0 || value > 999) {
+				value = 0;
+			} 
+			else {
+				valid = true;
+			}
+			// Round up to the nearest integer for display (rounding down means losing both height and time).
+			lk::snprintf(BufferValue, _T("%d"), static_cast<int>(std::ceil(value)));
+			lk::snprintf(BufferUnit, _T("%s"), Units::GetHorizontalSpeedName());
+			lk::strcpy(BufferTitle, DataOptionsTitle(lkindex));
 			break;
-
-
+		}
 		// B44
 		case LK_NETTO:
 			value=Units::ToVerticalSpeed(DerivedDrawInfo.NettoVario);
@@ -2473,14 +2480,21 @@ olc_score:
 			break;
 
 		// B133 Speed of maximum efficiency
-		case LK_SPEED_ME:
-			value=Units::ToHorizontalSpeed(DerivedDrawInfo.Vme);
-			if (value<0||value>999) value=0; else valid=true;
-			lk::snprintf(BufferValue, TEXT("%d"),(int)value);
-			lk::snprintf(BufferUnit, TEXT("%s"),(Units::GetHorizontalSpeedName()));
-			lk::strcpy(BufferTitle, DataOptionsTitle(lkindex));;
+		case LK_SPEED_ME: {  // IAS for maximum efficiency
+			const double qnh_altitude = GetCurrentAltitude(DrawInfo);
+			double IASVme = IndicatedAirSpeed(DerivedDrawInfo.Vme, QNHAltitudeToQNEAltitude(qnh_altitude));
+			value = Units::ToHorizontalSpeed(IASVme);
+			if (value < 0 || value > 999) {
+				value = 0;
+			} else {
+				valid = true;
+			}
+			// Round up to the nearest integer for display (rounding down means losing both height and time).
+			lk::snprintf(BufferValue, _T("%d"), static_cast<int>(std::ceil(value)));
+			lk::snprintf(BufferUnit, _T("%s"), Units::GetHorizontalSpeedName());
+			lk::strcpy(BufferTitle, DataOptionsTitle(lkindex));
 			break;
-
+		}
 		// B134 Target Req. Efficicency
 		case LK_TARGET_RE: // Target Req. Efficicency
 			switch (OvertargetMode) {

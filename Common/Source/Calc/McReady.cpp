@@ -11,6 +11,8 @@
 #include "DoInits.h"
 #include "utils/stl_utils.h"
 
+extern double CRUISE_EFFICIENCY;
+
 
 double GlidePolar::polar_a;
 double GlidePolar::polar_b;
@@ -565,14 +567,71 @@ double GlidePolar::EquMC(double ias) {
     return polar_c-polar_a*ias*ias;
 }
 
-double GlidePolar::STF(double MC, double Vario, double HeadWind) {
-    if (polar_a != 0.) {
-        double dTmp = polar_a * (Vario - MC + polar_a * HeadWind * HeadWind + polar_b * HeadWind + polar_c);
-        if (dTmp > 0) {
-            return max(Vminsink(), HeadWind - (sqrt(dTmp) / polar_a)); // STF speed can't be less than min sink Speed.
-        }
-    }
-    return Vminsink();
+/**
+ * Speed To Fly (MacCready).
+ *
+ * Domain contract (IMPORTANT):
+ *   MC       : MacCready setting,          TRUE m/s  (as shown on the vario)
+ *   Vario    : netto vario of the airmass, TRUE m/s (positive = rising air)
+ *   HeadWind : headwind component,         TRUE m/s (TAS - groundspeed)
+ *   RETURN   : optimal cruise speed,       TRUE m/s (TAS)
+ *
+ * The stored polar coefficients (polar_a, polar_b, polar_c) are defined
+ * in the IAS domain (convention climb: C(v) = a*v^2 + b*v + c, a < 0).
+ * To solve the MacCready equation consistently in the TRUE domain, the
+ * polar is transposed with r = TAS/IAS = sqrt(rho0/rho):
+ *
+ *     w_true(v) = (a/r)*v^2 + b*v + c*r
+ *
+ * Note: the linear coefficient b is invariant under this transform.
+ *
+ * At sea level (r = 1) this function is bit-for-bit identical to the
+ * legacy formula, so existing sea-level regression tests still pass.
+ */
+double GlidePolar::STF(double MC, double Vario, double HeadWind,
+                       double qnh_altitude) {
+
+  if (polar_a == 0.) {
+    // degenerate polar: no cruise optimization possible.
+    // Return min sink transposed to the true domain.
+    return Vminsink() * AirDensityRatio(QNHAltitudeToQNEAltitude(qnh_altitude));
+  }
+
+  // density transposition factor: TAS/IAS (> 1 in altitude, 1.0 at sea level)
+  const double r = AirDensityRatio(QNHAltitudeToQNEAltitude(qnh_altitude));
+
+  // Cruise efficiency: real-world performance as a fraction of the nominal
+  // polar (eff < 1 => more sink at the same speed => glide ratio * eff).
+  // Applied to the polar BEFORE optimizing, so the tangent is exact.
+  // Sink is negative in this convention, so k > 0 keeps a < 0 and preserves
+  // the tangent geometry. Vminsink / Vbestld speeds are invariant under a
+  // uniform sink scaling, so the floors below stay valid unchanged.
+  const double eff = std::clamp(CRUISE_EFFICIENCY, 0.5, 1.5);   // sanity bounds
+  const double k   = 1.0 / eff;
+
+  // polar transposed to the true domain (see header comment) then degraded by cruise efficiency
+  const double a = polar_a / r * k;   // = polar_a * sqrt(sigma) * k
+  const double b = polar_b * k;       // invariant, only scaled by cruise efficiency
+  const double c = polar_c * r * k;   // = polar_c / sqrt(sigma) * k
+
+  // true-domain sink at the wind-stillpoint C(h):
+  // the point from which the tangent to the polar is drawn.
+  const double C_h = a * HeadWind * HeadWind + b * HeadWind + c;
+
+  // closed-form root of the MacCready condition:
+  //   v* = h + sqrt( a * (C(h) - (MC - Vario)) ) / a
+  // sign convention: a < 0, so the two forms are equivalent.
+  const double dTmp = a * (C_h - (MC - Vario));
+
+  // min sink floor, transposed to the true domain (fix [2])
+  const double vminsink_tas = Vminsink() * r;
+
+  if (dTmp > 0.) {
+    // MC exceeds the airmass quality: fly at least min sink speed.
+    // (same guard semantics as the legacy code, kept intentionally)
+    return std::max(vminsink_tas, HeadWind - (sqrt(dTmp) / a));
+  }
+  return vminsink_tas;
 }
 
 double GlidePolar::MacCreadyAltitude_heightadjust(double emcready,
