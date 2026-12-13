@@ -10,6 +10,9 @@
 #define _NMEA_DERIVED_H_
 
 #include "types.h"
+#include "Math/Point3D.h"
+#include "Geographic/GeoPoint.h"
+
 
 #define NUMTHERMALBUCKETS 10
 #define MAXFLAPSNAME 10
