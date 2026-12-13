@@ -123,6 +123,12 @@ void SpeedToFly(const NMEA_INFO* Basic, DERIVED_INFO* Calculated) {
 
   // TAS for best glide ratio at current MacCready setting.
   auto VOptHeadWind = [&]() {
+    if (AircraftCategory == AircraftCategory_t::umParaglider && HeadWind > 0) {
+      // For paragliders, headwind heavily penalizes glide performance.
+      // The priority is "staying airborne" before optimizing average speed,
+      // so head wind is always used, only tail wind is ignored.
+      return HeadWind;
+    }
     if (Calculated->FinalGlide && ValidTaskPoint(ActiveTaskPoint)) {
       // MacCready theory: wind only counts on final glide.
       // TODO: config parameter to "always use wind".
