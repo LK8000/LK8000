@@ -636,7 +636,7 @@ BOOL NMEAParser::PLKAS(DeviceDescriptor_t& d, const char* String, char** params,
 
   const std::lock_guard lock(CritSec_FlightData);
   if (vias > 1) {
-    double qne_altitude = QNHAltitudeToQNEAltitude(pGPS->Altitude);
+    double qne_altitude = QNHAltitudeToQNEAltitude(GetCurrentAltitude(*pGPS));
     pGPS->TrueAirSpeed.update(d, TrueAirSpeed(vias, qne_altitude));
     pGPS->IndicatedAirSpeed.update(d, vias);
   }

@@ -153,7 +153,9 @@ BOOL DevOpenVario::POV(DeviceDescriptor_t* d, const char* sentence, NMEA_INFO* i
       	if ((value >= -999.0) && (value <= 9998.0)) {
           const double ias = sqrt(2 * value / 1.225);
           info->IndicatedAirSpeed.update(*d, ias);
-          info->TrueAirSpeed.update(*d, TrueAirSpeed(ias, QNHAltitudeToQNEAltitude(info->Altitude)));
+          info->TrueAirSpeed.update(
+              *d, TrueAirSpeed(ias, QNHAltitudeToQNEAltitude(
+                                        GetCurrentAltitude(*info))));
           if (OV_DebugLevel > 0) {
             StartupStore(TEXT(" OpenVario Dynamic Pressure :%6.1fhPa IAS :%4.1fkm/h"), value/100.0, info->IndicatedAirSpeed.value()*3.6);
           }
@@ -169,7 +171,7 @@ BOOL DevOpenVario::POV(DeviceDescriptor_t* d, const char* sentence, NMEA_INFO* i
         {
           const double tas = Units::From(unKiloMeterPerHour, value);
           info->TrueAirSpeed.update(*d, tas);
-          const double AltQNH = (BaroAltitudeAvailable(*info) ? info->BaroAltitude.value() : info->Altitude);
+          const double AltQNH = GetCurrentAltitude(*info);
           info->IndicatedAirSpeed.update(*d, IndicatedAirSpeed(tas, QNHAltitudeToQNEAltitude(AltQNH)));
         }
         if (OV_DebugLevel > 0) {

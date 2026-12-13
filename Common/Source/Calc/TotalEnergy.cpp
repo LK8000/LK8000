@@ -20,9 +20,10 @@
 void EnergyHeightNavAltitude(NMEA_INFO *Basic, DERIVED_INFO *Calculated) 
 {
   // Determine which altitude to use for nav functions
-  if (EnableNavBaroAltitude && BaroAltitudeAvailable(*Basic)) {
-    Calculated->NavAltitude = Basic->BaroAltitude.value();
-  } else {
+  if (EnableNavBaroAltitude) {
+    Calculated->NavAltitude = GetCurrentAltitude(*Basic);
+  }
+  else {
     Calculated->NavAltitude = Basic->Altitude;
   }
 

@@ -588,10 +588,7 @@ BOOL NMEAParser::PFLAA(const char *String, char **params, size_t nparams, NMEA_I
 	traffic.Longitude = RelativeEast * FLARM_EastingToLongitude + pGPS->Longitude;
 
 	// we need to compare with BARO altitude FLARM relative Alt difference!
-	if (pGPS->BaroAltitude.available()) // just to be sure
-		traffic.Altitude = RelativeAltitude + pGPS->BaroAltitude.value();
-	else
-		traffic.Altitude = RelativeAltitude + pGPS->Altitude;
+	traffic.Altitude = RelativeAltitude + GetCurrentAltitude(*pGPS);
 
 	traffic.Average30s = flarmCalculations.Average30s(traffic.RadioId, pGPS->Time, traffic.Altitude);
 

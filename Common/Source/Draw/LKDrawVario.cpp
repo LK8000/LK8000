@@ -267,8 +267,9 @@ void MapWindow::LKDrawVario(LKSurface& Surface, const RECT& rc) {
                 else
                     ias = DerivedDrawInfo.IndicatedAirspeedEstimated;
 
-                double IASOpt = IndicatedAirSpeed(DerivedDrawInfo.VOpt, QNHAltitudeToQNEAltitude(DrawInfo.Altitude));
-
+                double IASOpt = IndicatedAirSpeed(
+                    DerivedDrawInfo.VOpt,
+                    QNHAltitudeToQNEAltitude(GetCurrentAltitude(DrawInfo)));
 
                 // m/s 0-nnn autolimit to 20m/s full scale (72kmh diff)
                 vario_value = std::clamp(IASOpt - ias, -20., 20.);

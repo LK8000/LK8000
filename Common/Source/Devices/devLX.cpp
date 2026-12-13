@@ -104,7 +104,9 @@ bool DevLX::LXWP0(DeviceDescriptor_t* d, const char* sentence, NMEA_INFO* info)
     UpdateBaroSource( info, d, QNEAltitudeToQNHAltitude(alt));
   } else {
     if (airspeed>0) {
-      info->IndicatedAirSpeed.update(*d, IndicatedAirSpeed(airspeed, QNHAltitudeToQNEAltitude(info->Altitude)));
+      info->IndicatedAirSpeed.update(
+          *d, IndicatedAirSpeed(airspeed, QNHAltitudeToQNEAltitude(
+                                              GetCurrentAltitude(*info))));
     }
   }
 

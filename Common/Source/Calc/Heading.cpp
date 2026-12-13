@@ -61,7 +61,7 @@ void Heading(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
         mag = isqrt4((unsigned long)(x0*x0*100+y0*y0*100))/10.0;
         Calculated->TrueAirspeedEstimated = mag;
     }
-    double qne_altitude = QNHAltitudeToQNEAltitude(Basic->Altitude);
+    double qne_altitude = QNHAltitudeToQNEAltitude(GetCurrentAltitude(*Basic));
     Calculated->IndicatedAirspeedEstimated = IndicatedAirSpeed(Calculated->TrueAirspeedEstimated, qne_altitude);
 
     // estimate bank angle (assuming balanced turn)

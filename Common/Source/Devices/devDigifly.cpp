@@ -161,7 +161,8 @@ BOOL D(DeviceDescriptor_t* d, const char *String, NMEA_INFO *pGPS) {
           Units::From(unKiloMeterPerHour, StrToDouble(ctemp, nullptr));
       pGPS->TrueAirSpeed.update(*d, tas);
       pGPS->IndicatedAirSpeed.update(
-          *d, IndicatedAirSpeed(tas, QNHAltitudeToQNEAltitude(pGPS->Altitude)));
+          *d, IndicatedAirSpeed(
+                  tas, QNHAltitudeToQNEAltitude(GetCurrentAltitude(*pGPS))));
     }
 
     // temperature

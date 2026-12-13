@@ -1642,11 +1642,7 @@ bool MapWindow::LKFormatValue(const short lkindex, const bool lktitle,
 			lk::strcpy(BufferTitle, MsgToken<1148>());
 			// Cant use NavAltitude, because FL should use Baro if available, despite
 			// user settings.
-			if (BaroAltitudeAvailable(DrawInfo))
-				value = Units::To(unFligthLevel,QNHAltitudeToQNEAltitude(DrawInfo.BaroAltitude.value()));
-			else
-				value = Units::To(unFligthLevel,QNHAltitudeToQNEAltitude(DrawInfo.Altitude));
-
+			value = Units::To(unFligthLevel, QNHAltitudeToQNEAltitude(GetCurrentAltitude(DrawInfo)));
 			if (value>=1) {
 				valid=true;
 				lk::snprintf(BufferValue, TEXT("%d"),(int)value);

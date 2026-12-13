@@ -169,7 +169,7 @@ bool DevVaulter::PITV3(DeviceDescriptor_t* d, const char* sentence, NMEA_INFO* i
   {
     bVaulterValid = true;
     info->IndicatedAirSpeed.update(*d, tmp);
-    double qne_altitude = QNHAltitudeToQNEAltitude(info->Altitude);
+    double qne_altitude = QNHAltitudeToQNEAltitude(GetCurrentAltitude(*info));
     info->TrueAirSpeed.update(*d, TrueAirSpeed(tmp, qne_altitude));
   }
 

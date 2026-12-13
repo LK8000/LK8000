@@ -184,7 +184,7 @@ bool LXWP0(DeviceDescriptor_t* d, char **params, size_t nparams, NMEA_INFO *pGPS
       UpdateBaroSource(pGPS, d, QNEAltitudeToQNHAltitude(QneAltitude));
     }
     else {
-      QneAltitude = QNHAltitudeToQNEAltitude(pGPS->Altitude);
+      QneAltitude = QNHAltitudeToQNEAltitude(GetCurrentAltitude(*pGPS));
     }
 
     double TrueAirSpeed = 0;

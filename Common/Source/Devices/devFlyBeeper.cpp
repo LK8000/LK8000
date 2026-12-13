@@ -301,7 +301,9 @@ void TAS(DeviceDescriptor_t& d, NMEA_INFO& info,
 
   const std::lock_guard lock(CritSec_FlightData);
   info.TrueAirSpeed.update(d, value);
-  info.IndicatedAirSpeed.update(d, IndicatedAirSpeed(value, QNHAltitudeToQNEAltitude(info.Altitude)));
+  info.IndicatedAirSpeed.update(
+      d, IndicatedAirSpeed(value,
+                           QNHAltitudeToQNEAltitude(GetCurrentAltitude(info))));
 }
 
 void Fanet(DeviceDescriptor_t& d, NMEA_INFO& info, const std::vector<uint8_t>& data) {

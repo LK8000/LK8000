@@ -214,12 +214,7 @@ BOOL CDevCProbe::ParseData(DeviceDescriptor_t* d, nmeastring& wiss, NMEA_INFO *p
 		UpdateBaroSource(pINFO, d, StaticPressureToQNHAltitude(abs_press));
 	}
 	else {
-		if (BaroAltitudeAvailable(*pINFO)) {
-			abs_press = QNHAltitudeToStaticPressure(pINFO->BaroAltitude.value());
-		}
-		else {
-			abs_press = QNHAltitudeToStaticPressure(pINFO->Altitude);
-		}
+		abs_press = QNHAltitudeToStaticPressure(GetCurrentAltitude(*pINFO));
 	}
 
 	if(delta_press>0.0){

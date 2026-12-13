@@ -231,7 +231,7 @@ void TaskSpeed(NMEA_INFO *Basic, DERIVED_INFO *Calculated, const double this_mac
       BUGSTOP_LKASSERT(dt!=0);
       if (dt==0) dt=1;
       double vthis = (Calculated->LegDistanceCovered-dr_last)/dt;
-      vthis = IndicatedAirSpeed(vthis, QNHAltitudeToQNEAltitude(Basic->Altitude));
+      vthis = IndicatedAirSpeed(vthis, QNHAltitudeToQNEAltitude(GetCurrentAltitude(*Basic)));
 
       dr_last = Calculated->LegDistanceCovered;
       double ttg = max(1.0, Calculated->LegTimeToGo);
