@@ -22,8 +22,6 @@ class WinPilot {
   using Point = Discret::Point;
   using Points = std::array<Point, 3>;
 
-  WinPilot(double sproj, double ar, double auw, const std::string_view& harness);
-
   WinPilot(Points points, double dry_weight, double ballast_weight,
            double wing_area)
       : points(std::move(points)),

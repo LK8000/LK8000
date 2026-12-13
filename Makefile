@@ -1342,7 +1342,6 @@ POLAR = \
 	$(SRC)/GliderPolar/Discret.cpp \
 	$(SRC)/GliderPolar/Quadratic.cpp \
 	$(SRC)/GliderPolar/VectorVario.cpp \
-	$(SRC)/GliderPolar/WinPilot.cpp \
 	$(SRC)/GliderPolar/Polar.cpp \
 
 
