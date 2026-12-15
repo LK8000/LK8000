@@ -145,21 +145,31 @@ int NMEADateDays(const char* StrDate) {
 
   const int Day = (StrDate[0] - '0') * 10 + (StrDate[1] - '0');
   const int Month = (StrDate[2] - '0') * 10 + (StrDate[3] - '0');
-  const int Year = 2000 + (StrDate[4] - '0') * 10 + (StrDate[5] - '0');
+  const int YearDigits = (StrDate[4] - '0') * 10 + (StrDate[5] - '0');
+  // The NMEA year number has only 2 digits : use the same pivot as the RMC
+  // parser (see parse_rmc_date()), so that both read the same date.
+  const int Year = YearDigits + ((YearDigits > 79) ? 1900 : 2000);
 
   if ((Day < 1) || (Day > 31) || (Month < 1) || (Month > 12)) {
     return -1;
   }
 
-  // days since 2000-01-01 : one leap day every four years is enough for the
-  // "ddmmyy" range (2000 to 2099)
+  /*
+   * Day number since 2000-01-01, valid from 1980 to 2079 : the dates before
+   * 2000 give a negative value. One leap day every four years is enough for
+   * this range (2000 is a leap year, 2100 is out of the range), and the
+   * division of a negative year difference must be floored, so the leap days
+   * are counted from absolute years instead.
+   * The GPS week number rollover workaround of the RMC parser is not applied
+   * here : only the difference between two dates of the same log is used.
+   */
   static const int DaysToMonth[12] = {0,   31,  59,  90,  120, 151,
                                       181, 212, 243, 273, 304, 334};
-  const int Years = Year - 2000;
-  int Days = Years * 365 + (Years + 3) / 4;
+  const int LeapDays = (Year - 1) / 4 - (2000 - 1) / 4;
+  int Days = (Year - 2000) * 365 + LeapDays;
   Days += DaysToMonth[Month - 1];
   if ((Month > 2) && ((Year % 4) == 0)) {
-    ++Days;  // 2000 is a leap year, and so is every fourth year of the range
+    ++Days;
   }
   return Days + Day;
 }
