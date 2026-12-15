@@ -107,6 +107,22 @@ ReplayDriver replay_driver;
 
 }  // namespace
 
+namespace {
+
+// Last fix parsed from the log, attached to the events which are recorded
+// after it so that their handler observes the position of the event instead of
+// a fix which is later in the track.
+struct replay_fix {
+  double latitude = 0.;
+  double longitude = 0.;
+  double altitude = 0.;
+  bool valid = false;
+};
+
+replay_fix last_fix;
+
+}  // namespace
+
 bool ReplayLogger::ReadLine(TCHAR *buffer) {
   static FILE *fp = NULL;
   if (!buffer) {
@@ -114,6 +130,7 @@ bool ReplayLogger::ReadLine(TCHAR *buffer) {
       fclose(fp);
       fp= NULL;
     }
+    last_fix = replay_fix();
     return false;
   }
   if (!fp) {
@@ -173,6 +190,13 @@ bool ReplayLogger::ScanBuffer(TCHAR *buffer, double *Time, double *Latitude,
       if (bAltitude>0) *Altitude = bAltitude;
 	else *Altitude = iAltitude;
       *Time = Hour*3600+Minute*60+Second;
+
+      // Keep the fix to attach it to the events which are recorded after it in
+      // the log.
+      last_fix.latitude = *Latitude;
+      last_fix.longitude = *Longitude;
+      last_fix.altitude = *Altitude;
+      last_fix.valid = (*Latitude != 0) && (*Longitude != 0);
     }
   }
 
@@ -185,14 +209,21 @@ bool ReplayLogger::ScanBuffer(TCHAR *buffer, double *Time, double *Latitude,
   if (found>0) {
     pt2Event fevent = InputEvents::findEvent(to_utf8(event));
     if (fevent) {
+      InputEvents::replay_position position;
+      if (last_fix.valid) {
+        position.latitude = last_fix.latitude;
+        position.longitude = last_fix.longitude;
+        position.altitude = last_fix.altitude;
+        position.valid = true;
+      }
       if (found==2) {
 	TCHAR *mmisc = StringMallocParse(misc);
 	if (mmisc!=NULL) {
-		InputEvents::processReplayEvent(fevent, mmisc);
+		InputEvents::processReplayEvent(fevent, mmisc, position);
 		free(mmisc);
 	}
       } else {
-	InputEvents::processReplayEvent(fevent, TEXT("\0"));
+	InputEvents::processReplayEvent(fevent, TEXT("\0"), position);
       }
     }
 
@@ -297,16 +328,27 @@ public:
   bool Ready() {
     return (num==4);
   }
+  // Number of points which have been read since the last reset.
+  int GetPointCount() const {
+    return num;
+  }
   double GetSpeed(double time) {
-    if (p[1].t == p[0].t ) return 0.0;
     if (p[2].t == p[1].t ) return 0.0;
     if (Ready()) {
       double u= (time-p[1].t)/(p[2].t-p[1].t);
       double s0;
-      DistanceBearing(p[0].lat, p[0].lon,
-                      p[1].lat, p[1].lon, &s0, NULL);
+      if (p[1].t > p[0].t) {
+        DistanceBearing(p[0].lat, p[0].lon,
+                        p[1].lat, p[1].lon, &s0, NULL);
 
-      s0/= (p[1].t-p[0].t);
+        s0/= (p[1].t-p[0].t);
+      } else {
+        // The first point of the log is duplicated to prime the interpolator :
+        // the speed of the first interval is used instead of a null speed.
+        DistanceBearing(p[1].lat, p[1].lon,
+                        p[2].lat, p[2].lon, &s0, NULL);
+        s0/= (p[2].t-p[1].t);
+      }
       double s1;
       DistanceBearing(p[1].lat, p[1].lon,
                       p[2].lat, p[2].lon, &s1, NULL);
@@ -392,6 +434,21 @@ public:
     // that no fix is discarded before it has been published.
     return (!Ready())||(p[2].t<=tthis);
   }
+  /*
+   * Move the interpolation window to the next interval with the points which
+   * are already read : the last point is duplicated, so that the fixes which
+   * are still buffered can be published when the end of the log is reached.
+   * Return false when there is no interval left to publish.
+   */
+  bool NextInterval() {
+    if (!Ready() || (p[3].t <= p[2].t)) {
+      return false;
+    }
+    for (int i=0; i<3; i++) {
+      p[i] = p[i+1];
+    }
+    return true;
+  }
 private:
   int num;
 };
@@ -474,20 +531,40 @@ bool ReplayLogger::UpdateInternal(void) {
 	ReplayTime = mintime;
   }
 
+  // End of the log file, detected while the interpolation window is filled.
+  bool eof = false;
+
   // if need a new point
-  while (cli.NeedData(ReplayTime)&&(!finished)) {
+  while (cli.NeedData(ReplayTime)&&(!eof)) {
 
     double t1, Lat1, Lon1, Alt1;
-    finished = !ReadPoint(&t1,&Lat1,&Lon1,&Alt1);
+    eof = !ReadPoint(&t1,&Lat1,&Lon1,&Alt1);
 
-    if (!finished && (t1>0)) {
+    if (!eof && (t1>0)) {
 	if (!cli.Update(t1,Lon1,Lat1,Alt1)) {
 		break;
 	}
+      if (init && (cli.GetPointCount() == 1)) {
+        // Prime the interpolator with the first fix of the log again, so that
+        // it becomes the current point of the first interval : the fix can be
+        // published, and the next record provides the lookahead needed by the
+        // interpolation.
+        cli.Update(t1,Lon1,Lat1,Alt1);
+      }
     }
   }
 
-  if (!finished) {
+  if (init && cli.Ready()) {
+    // Start the replay at the first recorded fix instead of zero, so that the
+    // first update publishes it.
+    ReplayTime = cli.GetCurrentPointTime();
+  }
+
+  if (!cli.Ready()) {
+    // Not enough fixes to interpolate : nothing can be published yet. There's
+    // nothing left to replay only if the end of the log is already reached.
+    finished = eof;
+  } else {
 
     double LatX, LonX, AltX, SpeedX, BearingX;
     double LatX1, LonX1, AltX1;
@@ -498,7 +575,12 @@ bool ReplayLogger::UpdateInternal(void) {
     SpeedX = cli.GetSpeed(ReplayTime);
     DistanceBearing(LatX, LonX, LatX1, LonX1, NULL, &BearingX);
 
-    if ((SpeedX>0) && (LatX != LatX1) && (LonX != LonX1)) {
+    // The interpolation is clamped on the current point of the window as long
+    // as the replay is before the first interval : this is not a parsing
+    // failure, the first fix of the log is published as it is.
+    const bool FirstInterval = (ReplayTime <= cli.GetCurrentPointTime());
+
+    if (FirstInterval || ((SpeedX>0) && (LatX != LatX1) && (LonX != LonX1))) {
 
       LockFlightData();
       if (init) {
@@ -516,6 +598,16 @@ bool ReplayLogger::UpdateInternal(void) {
       // This is required in case the integrator fails,
       // which can occur due to parsing faults
       ReplayTime = cli.GetMaxTime();
+    }
+  }
+
+  if (eof && !finished) {
+    // End of the file : the fixes which are still buffered are published one
+    // after the other, by moving the interpolation window to the next interval
+    // once the current one has been published. The replay is finished only
+    // when there is no interval left, so that no fix is lost.
+    if (ReplayTime >= cli.GetNextTime()) {
+      finished = !cli.NextInterval();
     }
   }
 
@@ -571,6 +663,10 @@ void ReplayLogger::Start(void) {
 
   flightstats.Reset();
   if (!UpdateInternal()) {
+    // The initialization above has read a part of the log : discard the events
+    // it queued, this replay never starts. The events of a replay which starts
+    // are kept, they are dispatched in the order of the track.
+    InputEvents::clearReplayEvents();
     MessageBoxX(
 	// LKTOKEN  _@M201_ = "Could not open IGC file!"
 		MsgToken<201>(),

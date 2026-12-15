@@ -83,12 +83,23 @@ public:
   static nmea_event findNE(std::string_view data);
   static pt2Event findEvent(std::string_view data);
 
+  // Position captured when an event was read from a replay log, so that the
+  // position dependent handlers observe the fix which was recorded with the
+  // event instead of a later one.
+  struct replay_position {
+    double latitude = 0.;
+    double longitude = 0.;
+    double altitude = 0.;
+    bool valid = false;
+  };
+
   static bool processKey(unsigned key_code);
   static bool processNmea(nmea_event ne_id);
   static bool processButton(unsigned MenuId);
   static bool processGlideComputer(gc_event gce_id);
   // Queue an event recorded in a replay log, to be dispatched by the UI thread.
-  static void processReplayEvent(pt2Event event, const TCHAR* misc);
+  static void processReplayEvent(pt2Event event, const TCHAR* misc,
+                                  const replay_position& position);
   // Discard queued replay events (used when the replay session is stopped).
   static void clearReplayEvents();
   static void processPopupDetails(const im_object_variant& object);

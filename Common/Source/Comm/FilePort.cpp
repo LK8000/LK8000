@@ -103,15 +103,85 @@ constexpr double REPLAY_MIN_RATE = 0.1;
 
 constexpr double SECONDS_PER_DAY = 86400.;
 
+// A backward step of the NMEA time is a midnight rollover only if it is at
+// least this long, unless the log date tells otherwise. A shorter step back is
+// a same-day backstep of the log.
+constexpr double REPLAY_ROLLOVER_MIN_BACKSTEP = SECONDS_PER_DAY / 2.;
+
 /*
- * Difference between two NMEA times, taking a midnight rollover into account.
+ * Difference between two NMEA times of the log, taking a midnight rollover
+ * into account.
+ *
+ * A backward step is a midnight rollover only when the log date ($GPRMC)
+ * advanced, or, for the undated sentences ($GPGGA), when the step is nearly a
+ * whole day. Otherwise this is a same-day backstep : the elapsed time is zero,
+ * so that it is neither replayed as a whole day nor taken as the new pacing
+ * reference.
  */
-double ElapsedSeconds(double Time, double LastTime) {
-  double Elapsed = Time - LastTime;
-  if (Elapsed < 0.) {
-    Elapsed += SECONDS_PER_DAY;
+double ElapsedSeconds(double Time, double LastTime, int Date, int LastDate) {
+  if (Time >= LastTime) {
+    return Time - LastTime;
   }
-  return Elapsed;
+  const bool Rollover = ((Date >= 0) && (LastDate >= 0))
+                            ? (Date > LastDate)
+                            : ((LastTime - Time) >= REPLAY_ROLLOVER_MIN_BACKSTEP);
+  if (!Rollover) {
+    return 0.;  // same-day backstep
+  }
+  return Time + SECONDS_PER_DAY - LastTime;
+}
+
+/*
+ * Parse the date field of a $GPRMC sentence into a day number, or return a
+ * negative value if the field is not a valid date. Only the difference between
+ * two dates matters here, so the epoch of the day number is not relevant.
+ */
+int NMEADateDays(const char* StrDate) {
+  for (int i = 0; i < 6; ++i) {
+    if (!_istdigit(StrDate[i])) {
+      return -1;
+    }
+  }
+
+  const int Day = (StrDate[0] - '0') * 10 + (StrDate[1] - '0');
+  const int Month = (StrDate[2] - '0') * 10 + (StrDate[3] - '0');
+  const int Year = 2000 + (StrDate[4] - '0') * 10 + (StrDate[5] - '0');
+
+  if ((Day < 1) || (Day > 31) || (Month < 1) || (Month > 12)) {
+    return -1;
+  }
+
+  // days since 2000-01-01 : one leap day every four years is enough for the
+  // "ddmmyy" range (2000 to 2099)
+  static const int DaysToMonth[12] = {0,   31,  59,  90,  120, 151,
+                                      181, 212, 243, 273, 304, 334};
+  const int Years = Year - 2000;
+  int Days = Years * 365 + (Years + 3) / 4;
+  Days += DaysToMonth[Month - 1];
+  if ((Month > 2) && ((Year % 4) == 0)) {
+    ++Days;  // 2000 is a leap year, and so is every fourth year of the range
+  }
+  return Days + Day;
+}
+
+/*
+ * Day number (see NMEADateDays) of the date field of a $GPRMC sentence, or a
+ * negative value when the sentence does not carry a valid date.
+ */
+int RMCDateDays(const char* SzString) {
+  // $GPRMC,hhmmss.ss,A,llll.ll,a,yyyyy.yy,a,ddmmyy,... : the date is the
+  // ninth comma separated field
+  const char* p = SzString;
+  for (int Field = 0; Field < 9; ++Field) {
+    while ((*p != ',') && (*p != '\0')) {
+      ++p;
+    }
+    if (*p != ',') {
+      return -1;  // truncated sentence : no date field
+    }
+    ++p;
+  }
+  return NMEADateDays(p);
 }
 
 /*
@@ -172,8 +242,10 @@ unsigned FilePort::RxThread() {
 
   auto& Port = PortConfig[GetPortIndex()];
 
-  // time (seconds since midnight) of the last "sync" sentence read from file
+  // time (seconds since midnight) and date (day number, negative when the log
+  // does not carry any date) of the last "sync" sentence read from file
   double LastFileTime = -1.;
+  int LastFileDate = -1;
 
   bool opened = false;  // Call devOpen() once at startup
   while (!WaitForStop(0)) {
@@ -205,6 +277,10 @@ unsigned FilePort::RxThread() {
                (szString[6] == ',')) {
       double FileTime = NMEATimeSeconds(&szString[7]);
       if (FileTime >= 0.) {  // ignore sentences without a valid time
+        // date of the sentence : the undated sentences ($GPGGA) have none
+        const bool DatedSentence =
+            (strncmp(szRef[Port.ReplaySync], "$GPRMC", 6) == 0);
+        int FileDate = DatedSentence ? RMCDateDays(szString) : -1;
         if (rate > REPLAY_MAX_FULL_RATE) {
           // Above 10x the replay is only a "fast forward" to a given point of
           // the flight, so we jump over the sentences instead of replaying all
@@ -212,17 +288,20 @@ unsigned FilePort::RxThread() {
           const double JumpTime = (rate * REPLAY_FAST_FORWARD_WAIT_MS) / 1000.;
 
           // Keep the last valid sync sentence as a fallback. If the log ends
-          // before the target time is reached, this sentence is still
-          // dispatched, so the outer loop can check for a stop request and
-          // make progress through the file. This also covers the case where
-          // the next valid timestamp is less than one fast-forward step ahead.
+          // before the target time is reached, or if the scan stops on the
+          // read cap, this sentence is still dispatched, so the outer loop can
+          // check for a stop request and make progress through the file. This
+          // also covers the case where the next valid timestamp is less than
+          // one fast-forward step ahead.
           char szFallback[MAX_NMEA_LEN];
           int nFallback = nRecv;
           std::copy(szString, szString + nRecv + 1, szFallback);
 
           int Reads = 0;
+          bool TargetReached = false;
           while ((LastFileTime >= 0.) &&
-                 (ElapsedSeconds(FileTime, LastFileTime) < JumpTime) &&
+                 (ElapsedSeconds(FileTime, LastFileTime, FileDate, LastFileDate) <
+                  JumpTime) &&
                  (Reads++ < REPLAY_FAST_FORWARD_MAX_READS)) {
             nRecv = ReadLine(szString, MAX_NMEA_LEN - 1);
             if (nRecv <= 0) {
@@ -233,15 +312,19 @@ unsigned FilePort::RxThread() {
               const double ReadTime = NMEATimeSeconds(&szString[7]);
               if (ReadTime >= 0.) {
                 FileTime = ReadTime;
+                FileDate = DatedSentence ? RMCDateDays(szString) : -1;
                 std::copy(szString, szString + nRecv + 1, szFallback);
                 nFallback = nRecv;
+                TargetReached =
+                    (ElapsedSeconds(FileTime, LastFileTime, FileDate,
+                                    LastFileDate) >= JumpTime);
               }
             }
           }
 
-          if (nRecv <= 0) {
-            // End of file before the target : replay the last valid sync
-            // sentence instead of dropping it.
+          if (!TargetReached) {
+            // End of file or read cap before the target : replay the last
+            // valid sync sentence instead of dropping it.
             std::copy(szFallback, szFallback + nFallback + 1, szString);
             nRecv = nFallback;
           }
@@ -251,13 +334,21 @@ unsigned FilePort::RxThread() {
           // the file time between two of them : a sentence is never skipped,
           // otherwise all calculations based on the time elapsed between two
           // samples (vario, averages, statistics, ...) would be wrong.
-          const double ElapsedTime = ElapsedSeconds(FileTime, LastFileTime);
+          const double ElapsedTime =
+              ElapsedSeconds(FileTime, LastFileTime, FileDate, LastFileDate);
           if (ElapsedTime > 0.) {
             WaitTime = static_cast<unsigned>(std::min(
                 ElapsedTime * 1000. / rate, double(REPLAY_MAX_WAIT_MS)));
+          } else {
+            // Same-day backstep : it is not replayed as a whole day, and the
+            // pacing reference is kept so that the following sentences are
+            // paced from the time of the track.
+            FileTime = LastFileTime;
+            FileDate = LastFileDate;
           }
         }
         LastFileTime = FileTime;
+        LastFileDate = FileDate;
       }
     }
 

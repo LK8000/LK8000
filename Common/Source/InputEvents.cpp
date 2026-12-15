@@ -112,6 +112,7 @@ struct object_detail {
 struct replay_event {
   pt2Event event;
   tstring misc;
+  InputEvents::replay_position position;
 };
 
 class InputEventQueue {
@@ -162,6 +163,39 @@ class InputEventQueue {
 };
 
 InputEventQueue _queue;
+
+// Position recorded with the replay event which is processed by the UI thread.
+// The position dependent handlers use it instead of the current GPS_INFO,
+// which may already be further in the track.
+thread_local const InputEvents::replay_position* CurrentReplayPosition = nullptr;
+
+/*
+ * Publish the position of a replay event for the duration of its handler, so
+ * that a handler which throws cannot leave it published.
+ */
+class ReplayPositionScope {
+ public:
+  explicit ReplayPositionScope(const InputEvents::replay_position* position)
+      : _previous(CurrentReplayPosition) {
+    CurrentReplayPosition = position;
+  }
+
+  ~ReplayPositionScope() {
+    CurrentReplayPosition = _previous;
+  }
+
+  ReplayPositionScope(const ReplayPositionScope&) = delete;
+  ReplayPositionScope& operator=(const ReplayPositionScope&) = delete;
+
+ private:
+  const InputEvents::replay_position* _previous;
+};
+
+// Position recorded with the replay event being processed, or nullptr for any
+// other event.
+const InputEvents::replay_position* GetReplayPosition() {
+  return CurrentReplayPosition;
+}
 
 struct processPopupDetails_visitor {
   void operator()(const im_airspace& obj) const {
@@ -738,8 +772,9 @@ bool InputEvents::processGlideComputer(gc_event gce_id) {
 }
 
 
-void InputEvents::processReplayEvent(pt2Event event, const TCHAR* misc) {
-  _queue.push(replay_event{event, misc ? misc : _T("")});
+void InputEvents::processReplayEvent(pt2Event event, const TCHAR* misc,
+                                     const replay_position& position) {
+  _queue.push(replay_event{event, misc ? misc : _T(""), position});
 }
 
 
@@ -794,6 +829,12 @@ struct EventVisitor {
     if ((ProgramStarted != psNormalOp) || !ev.event) {
       return;
     }
+    // The position recorded with the event is published to the handlers which
+    // depend on it, so that they do not observe a fix which is further in the
+    // track than the event.
+    const InputEvents::replay_position* position =
+        ev.position.valid ? &ev.position : nullptr;
+    const ReplayPositionScope scope(position);
     ev.event(ev.misc.c_str());
   }
 };
@@ -894,6 +935,10 @@ void InputEvents::eventMarkLocation(const TCHAR *misc) {
 
     MarkLocation(MapWindow::GetPanLongitude(), MapWindow::GetPanLatitude(), th);
     ForceRenderMap = true;
+  } else if (const InputEvents::replay_position* replay = GetReplayPosition()) {
+    // Replay event : the marker is dropped at the position which was recorded
+    // with the event, not at the one which is currently replayed.
+    MarkLocation(replay->longitude, replay->latitude, replay->altitude);
   } else {
     auto pos = WithLock(CritSec_FlightData, [&]() -> AGeoPoint {
       return {{GPS_INFO.Latitude, GPS_INFO.Longitude}, CALCULATED_INFO.NavAltitude};
@@ -2345,8 +2390,9 @@ extern POINT startScreen;
 //  screen :    the waypoint nearest to "long click" event on MapSpace ( #startScreen global variable )
 void InputEvents::eventNearestWaypointDetails(const TCHAR *misc) {
     bool bOK = false;
-    double lon = GPS_INFO.Longitude;
-    double lat = GPS_INFO.Latitude;
+    const InputEvents::replay_position* replay = GetReplayPosition();
+    double lon = replay ? replay->longitude : GPS_INFO.Longitude;
+    double lat = replay ? replay->latitude : GPS_INFO.Latitude;
     if (_tcscmp(misc, TEXT("aircraft")) == 0) {
         bOK = true;
     }
