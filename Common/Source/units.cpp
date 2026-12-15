@@ -176,17 +176,20 @@ bool Units::LongitudeToString(double Longitude, TCHAR *Buffer, size_t size){
       }
       lk::snprintf(Buffer, size, _T("%c%03d°%02d'%02d\""), EW[sign], dd, mm, ss);
       break;
-    case cfDDMMSSss:
-      dd = (int)Longitude;
-      Longitude = (Longitude - dd) * 60.0;
-      mm = (int)(Longitude);
-      Longitude = (Longitude - mm) * 60.0;
-      lk::snprintf(Buffer, size, _T("%c%03d°%02d'%05.2f\""), EW[sign], dd, mm, Longitude);
+    case cfDDMMSSss: {
+      // round once to the printed 0.01" so seconds and minutes carry instead of showing 60
+      long hundredths = lround(Longitude * 360000.0);
+      dd = hundredths / 360000;
+      mm = (hundredths / 6000) % 60;
+      lk::snprintf(Buffer, size, _T("%c%03d°%02d'%05.2f\""), EW[sign], dd, mm, (hundredths % 6000) / 100.0);
+    }
     break;
-    case cfDDMMmmm:
-      dd = (int)Longitude;
-      Longitude = (Longitude - dd) * 60.0;
-      lk::snprintf(Buffer, size, _T("%c%03d°%06.3f'"), EW[sign], dd, Longitude);
+    case cfDDMMmmm: {
+      // round once to the printed 0.001' so minutes carry instead of showing 60
+      long thousandths = lround(Longitude * 60000.0);
+      dd = thousandths / 60000;
+      lk::snprintf(Buffer, size, _T("%c%03d°%06.3f'"), EW[sign], dd, (thousandths % 60000) / 1000.0);
+    }
     break;
     case cfDDdddd:
       lk::snprintf(Buffer, size, _T("%c%08.4f°"), EW[sign], Longitude);
@@ -228,17 +231,20 @@ bool Units::LatitudeToString(double Latitude, TCHAR *Buffer, size_t size){
       }
       lk::snprintf(Buffer, size, _T("%c%02d°%02d'%02d\""), EW[sign], dd, mm, ss);
     break;
-    case cfDDMMSSss:
-      dd = (int)Latitude;
-      Latitude = (Latitude - dd) * 60.0;
-      mm = (int)(Latitude);
-      Latitude = (Latitude - mm) * 60.0;
-      lk::snprintf(Buffer, size, _T("%c%02d°%02d'%05.2f\""), EW[sign], dd, mm, Latitude);
+    case cfDDMMSSss: {
+      // round once to the printed 0.01" so seconds and minutes carry instead of showing 60
+      long hundredths = lround(Latitude * 360000.0);
+      dd = hundredths / 360000;
+      mm = (hundredths / 6000) % 60;
+      lk::snprintf(Buffer, size, _T("%c%02d°%02d'%05.2f\""), EW[sign], dd, mm, (hundredths % 6000) / 100.0);
+    }
     break;
-    case cfDDMMmmm:
-      dd = (int)Latitude;
-      Latitude = (Latitude - dd) * 60.0;
-      lk::snprintf(Buffer, size, _T("%c%02d°%06.3f'"), EW[sign], dd, Latitude);
+    case cfDDMMmmm: {
+      // round once to the printed 0.001' so minutes carry instead of showing 60
+      long thousandths = lround(Latitude * 60000.0);
+      dd = thousandths / 60000;
+      lk::snprintf(Buffer, size, _T("%c%02d°%06.3f'"), EW[sign], dd, (thousandths % 60000) / 1000.0);
+    }
     break;
     case cfDDdddd:
       lk::snprintf(Buffer, size, _T("%c%07.4f°"), EW[sign], Latitude);
@@ -556,5 +562,24 @@ TEST_CASE("Units") {
   }
 
   #undef CHECK_APPROX_EQ
+}
+
+TEST_CASE("Coordinate rounding carries into the next field") {
+  const CoordinateFormats_t saved = CoordinateFormat;
+  TCHAR buffer[32];
+
+  CoordinateFormat = cfDDMMSSss;
+  Units::LongitudeToString(10.9999999, buffer);
+  CHECK(_tcscmp(buffer, _T("E011°00'00.00\"")) == 0);
+  Units::LatitudeToString(-45.4999999, buffer);
+  CHECK(_tcscmp(buffer, _T("S45°30'00.00\"")) == 0);
+
+  CoordinateFormat = cfDDMMmmm;
+  Units::LongitudeToString(-10.9999999, buffer);
+  CHECK(_tcscmp(buffer, _T("W011°00.000'")) == 0);
+  Units::LatitudeToString(45.1234567, buffer);
+  CHECK(_tcscmp(buffer, _T("N45°07.407'")) == 0);
+
+  CoordinateFormat = saved;
 }
 #endif

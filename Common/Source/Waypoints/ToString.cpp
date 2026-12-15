@@ -68,6 +68,10 @@ void LongitudeToCUPString(double Longitude, TCHAR* Buffer, size_t size) {
 	imm++;
 	iss-=1000;
   }
+  if (imm>=60) {
+	idd++;
+	imm-=60;
+  }
 
   lk::snprintf(Buffer, size, TEXT("%03d%02d.%03d%c"), idd,imm,iss, EW[sign]);
 }
@@ -89,6 +93,10 @@ void LatitudeToCUPString(double Latitude, TCHAR* Buffer, size_t size) {
   if (ss>=1000) {
 	mm++;
 	ss-=1000;
+  }
+  if (mm>=60) {
+	dd++;
+	mm-=60;
   }
 
   lk::snprintf(Buffer, size, TEXT("%02.0f%02.0f.%03.0f%c"), dd, mm, ss, EW[sign]);
@@ -144,3 +152,18 @@ void WaypointLatitudeToString(double Latitude,
   }
   lk::snprintf(Buffer, size, TEXT("%02d:%02d:%02d%c"), dd, mm, ss, EW[sign]);
 }
+
+#ifndef DOCTEST_CONFIG_DISABLE
+#include <doctest/doctest.h>
+#include <iterator>
+
+TEST_CASE("CUP coordinates carry rounded minutes into degrees") {
+  TCHAR buffer[16];
+  LongitudeToCUPString(10.9999999, buffer, std::size(buffer));
+  CHECK(_tcscmp(buffer, _T("01100.000E")) == 0);
+  LatitudeToCUPString(-45.9999999, buffer, std::size(buffer));
+  CHECK(_tcscmp(buffer, _T("4600.000S")) == 0);
+  LongitudeToCUPString(-125.9259255, buffer, std::size(buffer));
+  CHECK(_tcscmp(buffer, _T("12555.556W")) == 0);
+}
+#endif
