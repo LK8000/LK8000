@@ -13,6 +13,7 @@
 #include "Library/TimeFunctions.h"
 #include "utils/printf.h"
 #include "GADirectTo.h"
+#include "Window/WndMain.h"
 
 static int countdown_seconds = 0;
 static TCHAR countdown_wp_name[NAME_SIZE] = {};
