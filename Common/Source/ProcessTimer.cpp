@@ -53,17 +53,19 @@ void SIMProcessTimer() {
 
   extGPSCONNECT = TRUE;
 
-  if (!ReplayLogger::Update()) {
-    if (i % 2 == 0) {
-      return;
-    }
-    // Process timer is run at 2hz, so this is bringing it back to 1hz
-    LKSimulator();
+  // The replay is driven by its own thread (see Logger/ReplayLogger.cpp), which
+  // trigger the calculations and the redraw at the replay rate. Do not
+  // emulate the flight while a replay is running.
+  if (ReplayLogger::IsEnabled()) {
+    return;
   }
 
+  // Process timer is run at 2hz, so this is bringing it back to 1hz
   if (i % 2 == 0) {
     return;
   }
+
+  LKSimulator();
 
   TriggerGPSUpdate();
 }

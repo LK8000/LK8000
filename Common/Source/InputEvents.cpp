@@ -44,6 +44,7 @@
 #include "Dialogs/Airspaces/dlgAirspaceDetails.h"
 #include "Calc/Task/TimeGates.h"
 #include "utils/stream_helper.h"
+#include <algorithm>
 #include <regex>
 #include <vector>
 #include <charconv>
@@ -106,9 +107,18 @@ struct object_detail {
   im_object_variant object;
 };
 
+// Event recorded in a replay log. The parameter string is owned by the queue
+// and the handler is always invoked from the UI thread.
+struct replay_event {
+  pt2Event event;
+  tstring misc;
+  InputEvents::replay_position position;
+};
+
 class InputEventQueue {
  public:
-  using event_t = std::variant<gc_event, nmea_event, object_detail>;
+  using event_t =
+      std::variant<gc_event, nmea_event, object_detail, replay_event>;
   using queue_t = std::deque<event_t>;
 
   InputEventQueue() = default;
@@ -137,12 +147,55 @@ class InputEventQueue {
     _queue.clear();
   }
 
+  void clearReplayEvents() {
+    const std::lock_guard lock(_mtx);
+    _queue.erase(
+        std::remove_if(_queue.begin(), _queue.end(),
+                       [](const event_t& e) {
+                         return std::holds_alternative<replay_event>(e);
+                       }),
+        _queue.end());
+  }
+
  private:
   Mutex _mtx;
   queue_t _queue;
 };
 
 InputEventQueue _queue;
+
+// Position recorded with the replay event which is processed by the UI thread.
+// The position dependent handlers use it instead of the current GPS_INFO,
+// which may already be further in the track.
+thread_local const InputEvents::replay_position* CurrentReplayPosition = nullptr;
+
+/*
+ * Publish the position of a replay event for the duration of its handler, so
+ * that a handler which throws cannot leave it published.
+ */
+class ReplayPositionScope {
+ public:
+  explicit ReplayPositionScope(const InputEvents::replay_position* position)
+      : _previous(CurrentReplayPosition) {
+    CurrentReplayPosition = position;
+  }
+
+  ~ReplayPositionScope() {
+    CurrentReplayPosition = _previous;
+  }
+
+  ReplayPositionScope(const ReplayPositionScope&) = delete;
+  ReplayPositionScope& operator=(const ReplayPositionScope&) = delete;
+
+ private:
+  const InputEvents::replay_position* _previous;
+};
+
+// Position recorded with the replay event being processed, or nullptr for any
+// other event.
+const InputEvents::replay_position* GetReplayPosition() {
+  return CurrentReplayPosition;
+}
 
 struct processPopupDetails_visitor {
   void operator()(const im_airspace& obj) const {
@@ -719,6 +772,17 @@ bool InputEvents::processGlideComputer(gc_event gce_id) {
 }
 
 
+void InputEvents::processReplayEvent(pt2Event event, const TCHAR* misc,
+                                     const replay_position& position) {
+  _queue.push(replay_event{event, misc ? misc : _T(""), position});
+}
+
+
+void InputEvents::clearReplayEvents() {
+  _queue.clearReplayEvents();
+}
+
+
 namespace {
 
 template<typename id_to_event_t, typename event_id_t>
@@ -759,6 +823,19 @@ struct EventVisitor {
 
   void operator()(const object_detail& obj) const {
     std::visit(processPopupDetails_visitor(), obj.object);
+  }
+
+  void operator()(const replay_event& ev) const {
+    if ((ProgramStarted != psNormalOp) || !ev.event) {
+      return;
+    }
+    // The position recorded with the event is published to the handlers which
+    // depend on it, so that they do not observe a fix which is further in the
+    // track than the event.
+    const InputEvents::replay_position* position =
+        ev.position.valid ? &ev.position : nullptr;
+    const ReplayPositionScope scope(position);
+    ev.event(ev.misc.c_str());
   }
 };
 
@@ -858,6 +935,10 @@ void InputEvents::eventMarkLocation(const TCHAR *misc) {
 
     MarkLocation(MapWindow::GetPanLongitude(), MapWindow::GetPanLatitude(), th);
     ForceRenderMap = true;
+  } else if (const InputEvents::replay_position* replay = GetReplayPosition()) {
+    // Replay event : the marker is dropped at the position which was recorded
+    // with the event, not at the one which is currently replayed.
+    MarkLocation(replay->longitude, replay->latitude, replay->altitude);
   } else {
     auto pos = WithLock(CritSec_FlightData, [&]() -> AGeoPoint {
       return {{GPS_INFO.Latitude, GPS_INFO.Longitude}, CALCULATED_INFO.NavAltitude};
@@ -2309,8 +2390,9 @@ extern POINT startScreen;
 //  screen :    the waypoint nearest to "long click" event on MapSpace ( #startScreen global variable )
 void InputEvents::eventNearestWaypointDetails(const TCHAR *misc) {
     bool bOK = false;
-    double lon = GPS_INFO.Longitude;
-    double lat = GPS_INFO.Latitude;
+    const InputEvents::replay_position* replay = GetReplayPosition();
+    double lon = replay ? replay->longitude : GPS_INFO.Longitude;
+    double lat = replay ? replay->latitude : GPS_INFO.Latitude;
     if (_tcscmp(misc, TEXT("aircraft")) == 0) {
         bOK = true;
     }

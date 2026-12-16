@@ -10,13 +10,118 @@
 #include "Logger.h"
 #include "InputEvents.h"
 #include "Dialogs.h"
-#include <time.h>
+#include <algorithm>
+#include <atomic>
+#include <exception>
 #include "NavFunctions.h"
 #include "LocalPath.h"
+#include "OS/Sleep.h"
+#include "Thread/Thread.hpp"
+#include "Time/PeriodClock.hpp"
 
 extern int NumLoggerBuffered;
 
 // #define DEBUG_REPLAY 1
+
+namespace {
+
+// Maximum update rate of the replay thread : whatever the acceleration factor,
+// the replay is never updated faster than this.
+constexpr double REPLAY_MAX_UPDATE_RATE = 50.;  // Hz
+
+// Minimum and maximum interval between two updates of the replay.
+constexpr double REPLAY_MIN_UPDATE_PERIOD_MS = 1000. / REPLAY_MAX_UPDATE_RATE;
+constexpr double REPLAY_MAX_UPDATE_PERIOD_MS = 1000.;
+
+// "Stop" request is checked at least this often while waiting for next update.
+constexpr unsigned REPLAY_SLEEP_STEP_MS = 25;
+
+// Polling period of the replay thread when there's nothing to replay.
+constexpr unsigned REPLAY_IDLE_STEP_MS = 100;
+
+/*
+ * The replay is driven by its own thread : the update rate follows the
+ * acceleration factor, so that each update replays about one second of track
+ * (1Hz at 1x, 10Hz at 10x, ...). The calculations and the screen are refreshed
+ * at the same rate, so the flight is replayed smoothly and no point is skipped.
+ *
+ * UpdateInternal() also caps the time advance of one update : if this thread is
+ * late (slow device, heavy calculations) the replay is slowed down instead of
+ * jumping over the track.
+ */
+class ReplayDriver final : public Thread {
+ public:
+  ReplayDriver() : Thread("ReplayDriver") {}
+
+  ~ReplayDriver() override {
+    Stop();
+  }
+
+  void Stop() {
+    _stop.store(true, std::memory_order_release);
+    Join();
+    _stop.store(false, std::memory_order_relaxed);
+  }
+
+ private:
+  void Run() override {
+    while (!_stop.load(std::memory_order_acquire)) {
+      if (ReplayLogger::Update()) {
+        // Keep this sample available until the calculation thread has copied
+        // it, so that the next replay update cannot overwrite GPS_INFO while
+        // the signal represents only one pending update.
+        if (!TriggerReplayGPSUpdate(_stop)) {
+          break;
+        }
+        WaitNextUpdate();
+      } else {
+        // End of file (or replay stopped by user) : stay alive but idle until
+        // Stop() is requested, so that this thread can always be joined the
+        // standard way (a finished thread is not joinable on all platforms).
+        Sleep(REPLAY_IDLE_STEP_MS);
+      }
+    }
+  }
+
+  void WaitNextUpdate() const {
+    int Wait = UpdatePeriod();
+    while ((Wait > 0) && !_stop.load(std::memory_order_acquire)) {
+      const int Step = std::min(Wait, static_cast<int>(REPLAY_SLEEP_STEP_MS));
+      Sleep(Step);
+      Wait -= Step;
+    }
+  }
+
+  // one update per replayed second of track
+  static int UpdatePeriod() {
+    const double rate = ReplayLogger::TimeScale.load(std::memory_order_relaxed);
+    const double Period = 1000. / std::max(rate, 1.);
+    return static_cast<int>(std::clamp(
+        Period, REPLAY_MIN_UPDATE_PERIOD_MS, REPLAY_MAX_UPDATE_PERIOD_MS));
+  }
+
+  std::atomic<bool> _stop = false;
+};
+
+ReplayDriver replay_driver;
+
+}  // namespace
+
+namespace {
+
+// Last fix parsed from the log, attached to the events which are recorded
+// after it so that their handler observes the position of the event instead of
+// a fix which is later in the track.
+struct replay_fix {
+  double latitude = 0.;
+  double longitude = 0.;
+  double altitude = 0.;
+  bool valid = false;
+};
+
+replay_fix last_fix;
+
+}  // namespace
 
 bool ReplayLogger::ReadLine(TCHAR *buffer) {
   static FILE *fp = NULL;
@@ -25,6 +130,7 @@ bool ReplayLogger::ReadLine(TCHAR *buffer) {
       fclose(fp);
       fp= NULL;
     }
+    last_fix = replay_fix();
     return false;
   }
   if (!fp) {
@@ -84,6 +190,13 @@ bool ReplayLogger::ScanBuffer(TCHAR *buffer, double *Time, double *Latitude,
       if (bAltitude>0) *Altitude = bAltitude;
 	else *Altitude = iAltitude;
       *Time = Hour*3600+Minute*60+Second;
+
+      // Keep the fix to attach it to the events which are recorded after it in
+      // the log.
+      last_fix.latitude = *Latitude;
+      last_fix.longitude = *Longitude;
+      last_fix.altitude = *Altitude;
+      last_fix.valid = (*Latitude != 0) && (*Longitude != 0);
     }
   }
 
@@ -96,14 +209,21 @@ bool ReplayLogger::ScanBuffer(TCHAR *buffer, double *Time, double *Latitude,
   if (found>0) {
     pt2Event fevent = InputEvents::findEvent(to_utf8(event));
     if (fevent) {
+      InputEvents::replay_position position;
+      if (last_fix.valid) {
+        position.latitude = last_fix.latitude;
+        position.longitude = last_fix.longitude;
+        position.altitude = last_fix.altitude;
+        position.valid = true;
+      }
       if (found==2) {
 	TCHAR *mmisc = StringMallocParse(misc);
 	if (mmisc!=NULL) {
-		fevent(mmisc);
+		InputEvents::processReplayEvent(fevent, mmisc, position);
 		free(mmisc);
 	}
       } else {
-	fevent(TEXT("\0"));
+	InputEvents::processReplayEvent(fevent, TEXT("\0"), position);
       }
     }
 
@@ -138,8 +258,11 @@ bool ReplayLogger::ReadPoint(double *Time,
 
 
 TCHAR ReplayLogger::FileName[MAX_PATH+1];
-bool ReplayLogger::Enabled = false;
-double ReplayLogger::TimeScale = 1.0;
+std::atomic<bool> ReplayLogger::Enabled = false;
+std::atomic<double> ReplayLogger::TimeScale = 1.0;
+std::atomic<int> ReplayLogger::SeekOffset = 0;
+std::atomic<bool> ReplayLogger::DataOwned = false;
+
 
 bool ReplayLogger::IsEnabled(void) {
   return Enabled;
@@ -205,16 +328,27 @@ public:
   bool Ready() {
     return (num==4);
   }
+  // Number of points which have been read since the last reset.
+  int GetPointCount() const {
+    return num;
+  }
   double GetSpeed(double time) {
-    if (p[1].t == p[0].t ) return 0.0;
     if (p[2].t == p[1].t ) return 0.0;
     if (Ready()) {
       double u= (time-p[1].t)/(p[2].t-p[1].t);
       double s0;
-      DistanceBearing(p[0].lat, p[0].lon,
-                      p[1].lat, p[1].lon, &s0, NULL);
+      if (p[1].t > p[0].t) {
+        DistanceBearing(p[0].lat, p[0].lon,
+                        p[1].lat, p[1].lon, &s0, NULL);
 
-      s0/= (p[1].t-p[0].t);
+        s0/= (p[1].t-p[0].t);
+      } else {
+        // The first point of the log is duplicated to prime the interpolator :
+        // the speed of the first interval is used instead of a null speed.
+        DistanceBearing(p[1].lat, p[1].lon,
+                        p[2].lat, p[2].lon, &s0, NULL);
+        s0/= (p[2].t-p[1].t);
+      }
       double s1;
       DistanceBearing(p[1].lat, p[1].lon,
                       p[2].lat, p[2].lon, &s1, NULL);
@@ -277,6 +411,12 @@ public:
   double GetMinTime(void) {
     return p[0].t;
   }
+  double GetCurrentPointTime(void) const {
+    return p[1].t;
+  }
+  double GetNextTime(void) const {
+    return p[2].t;
+  }
   double GetMaxTime(void) {
     return max(0.0,max(p[0].t, max(p[1].t, max(p[2].t, p[3].t))));
   }
@@ -290,7 +430,24 @@ public:
     return tav;
   }
   bool NeedData(double tthis) {
-    return (!Ready())||(p[2].t<=tthis+0.1);
+    // Read at most one new fix at a time once the interpolator is ready, so
+    // that no fix is discarded before it has been published.
+    return (!Ready())||(p[2].t<=tthis);
+  }
+  /*
+   * Move the interpolation window to the next interval with the points which
+   * are already read : the last point is duplicated, so that the fixes which
+   * are still buffered can be published when the end of the log is reached.
+   * Return false when there is no interval left to publish.
+   */
+  bool NextInterval() {
+    if (!Ready() || (p[3].t <= p[2].t)) {
+      return false;
+    }
+    for (int i=0; i<3; i++) {
+      p[i] = p[i+1];
+    }
+    return true;
   }
 private:
   int num;
@@ -301,49 +458,67 @@ private:
 double ReplayTime=0;
 
 bool ReplayLogger::UpdateInternal(void) {
-  static bool init=true;
+  static bool init = true;
+  static CatmullRomInterpolator cli;
+  static PeriodClock Realtime;
 
   if (!Enabled) {
     init = true;
-    ReadLine(NULL); // close file
+    ReadLine(NULL);  // close file
     Enabled = true;
   }
 
-  static CatmullRomInterpolator cli;
-
-  time_t rawtime;
-  struct tm tm_temp= {};
-  struct tm * timeinfo;
-  time (&rawtime);
-  timeinfo = gmtime_r(&rawtime, &tm_temp);
-
-  static double time_lstart = 0;
-
-  if (init) {
-    time_lstart = 0;
-  }
-  static double time=0;
-  double deltatimereal;
-
   bool finished = false;
 
-  double timelast = time;
-
-  time = (timeinfo->tm_hour*3600+timeinfo->tm_min*60+timeinfo->tm_sec-time_lstart);
-  deltatimereal = time-timelast;
-
+  /*
+   * Advance the virtual replay time from the real time elapsed since the
+   * previous update (monotonic clock, in millisecond).
+   * The update rate is driven by ReplayDriver : it follows the acceleration
+   * factor, so that each update replay about one second of track. Recorded
+   * fixes are published in order, and a late update is slowed down instead of
+   * jumping over the track.
+   */
+  double deltatimereal = 0.;
   if (init) {
-#if DEBUG_REPLAY
-    StartupStore(_T("........ REPLAY: UpdateInternal init\n"));
-#endif
-    time_lstart = time;
-    time = 0;
-    deltatimereal = 0;
+    // (re)start of the replay
+    Realtime.Update();
     ReplayTime = 0;
     cli.Reset();
+  } else {
+    deltatimereal = Realtime.ElapsedUpdate() / 1000.;
   }
 
-  ReplayTime += TimeScale*deltatimereal;
+  // Load the rate once : a single update must use the same acceleration for
+  // the time step limit and for the time advance.
+  const double rate = ReplayLogger::TimeScale.load(std::memory_order_relaxed);
+
+  // Never replay more than this much of the track in one update, otherwise a
+  // late update would jump over the track instead of replaying it.
+  const double MaxTimeStep = std::max(1.0, rate / REPLAY_MAX_UPDATE_RATE);
+  double TimeStep = std::min(std::max(rate, 0.) * deltatimereal, MaxTimeStep);
+
+  // Never advance past the next recorded fix : if the requested speed is
+  // faster than the calculation rate, the replay slows down instead of
+  // skipping fixes.
+  if (cli.Ready()) {
+    // The next fix which has not been published yet: p1 when the replay is
+    // still before the current interpolation interval, p2 otherwise.
+    const double CurrentFixTime = cli.GetCurrentPointTime();
+    const double NextFixTime =
+        (ReplayTime < CurrentFixTime) ? CurrentFixTime : cli.GetNextTime();
+    if (NextFixTime > ReplayTime) {
+      TimeStep = std::min(TimeStep, NextFixTime - ReplayTime);
+    }
+  }
+  ReplayTime += TimeStep;
+
+  // Seek requests are accumulated by the UI (dialog buttons or keyboard) and
+  // applied here because this is the only thread which modifies the replay
+  // time.
+  const int Seek = SeekOffset.exchange(0);
+  if (Seek != 0) {
+    ReplayTime += Seek;
+  }
 
 #if DEBUG_REPLAY
   TCHAR tutc[20];
@@ -356,20 +531,40 @@ bool ReplayLogger::UpdateInternal(void) {
 	ReplayTime = mintime;
   }
 
+  // End of the log file, detected while the interpolation window is filled.
+  bool eof = false;
+
   // if need a new point
-  while (cli.NeedData(ReplayTime)&&(!finished)) {
+  while (cli.NeedData(ReplayTime)&&(!eof)) {
 
     double t1, Lat1, Lon1, Alt1;
-    finished = !ReadPoint(&t1,&Lat1,&Lon1,&Alt1);
+    eof = !ReadPoint(&t1,&Lat1,&Lon1,&Alt1);
 
-    if (!finished && (t1>0)) {
+    if (!eof && (t1>0)) {
 	if (!cli.Update(t1,Lon1,Lat1,Alt1)) {
 		break;
 	}
+      if (init && (cli.GetPointCount() == 1)) {
+        // Prime the interpolator with the first fix of the log again, so that
+        // it becomes the current point of the first interval : the fix can be
+        // published, and the next record provides the lookahead needed by the
+        // interpolation.
+        cli.Update(t1,Lon1,Lat1,Alt1);
+      }
     }
   }
 
-  if (!finished) {
+  if (init && cli.Ready()) {
+    // Start the replay at the first recorded fix instead of zero, so that the
+    // first update publishes it.
+    ReplayTime = cli.GetCurrentPointTime();
+  }
+
+  if (!cli.Ready()) {
+    // Not enough fixes to interpolate : nothing can be published yet. There's
+    // nothing left to replay only if the end of the log is already reached.
+    finished = eof;
+  } else {
 
     double LatX, LonX, AltX, SpeedX, BearingX;
     double LatX1, LonX1, AltX1;
@@ -380,7 +575,12 @@ bool ReplayLogger::UpdateInternal(void) {
     SpeedX = cli.GetSpeed(ReplayTime);
     DistanceBearing(LatX, LonX, LatX1, LonX1, NULL, &BearingX);
 
-    if ((SpeedX>0) && (LatX != LatX1) && (LonX != LonX1)) {
+    // The interpolation is clamped on the current point of the window as long
+    // as the replay is before the first interval : this is not a parsing
+    // failure, the first fix of the log is published as it is.
+    const bool FirstInterval = (ReplayTime <= cli.GetCurrentPointTime());
+
+    if (FirstInterval || ((SpeedX>0) && (LatX != LatX1) && (LonX != LonX1))) {
 
       LockFlightData();
       if (init) {
@@ -392,6 +592,7 @@ bool ReplayLogger::UpdateInternal(void) {
       GPS_INFO.TrackBearing = BearingX;
       GPS_INFO.Altitude = AltX;
       GPS_INFO.Time = ReplayTime;
+      DataOwned = true;
       UnlockFlightData();
     } else {
       // This is required in case the integrator fails,
@@ -400,12 +601,31 @@ bool ReplayLogger::UpdateInternal(void) {
     }
   }
 
+  if (eof && !finished) {
+    // End of the file : the fixes which are still buffered are published one
+    // after the other, by moving the interpolation window to the next interval
+    // once the current one has been published. The replay is finished only
+    // when there is no interval left, so that no fix is lost.
+    if (ReplayTime >= cli.GetNextTime()) {
+      finished = !cli.NextInterval();
+    }
+  }
+
   // quit if finished.
   if (finished) {
     #if DEBUG_REPLAY
     StartupStore(_T("......... REPLAY: FINISHED\n"));
     #endif
-    Stop();
+    // Do NOT call Stop() here : we are running in the replay thread, and Stop()
+    // wait for this thread to end. Just release the replay, so that the thread
+    // can end by itself.
+    if (DataOwned.exchange(false)) {
+      LockFlightData();
+      GPS_INFO.Speed = 0;
+      UnlockFlightData();
+    }
+    Enabled = false;
+    ReadLine(NULL);  // close the file
   }
   init = false;
 
@@ -414,28 +634,60 @@ bool ReplayLogger::UpdateInternal(void) {
 
 
 void ReplayLogger::Stop(void) {
-  ReadLine(NULL); // close the file
-  if (Enabled) {
+  // stop the replay thread first : it is the only one reading the file and
+  // updating the replay state while the replay is running.
+  replay_driver.Stop();
+
+  // pending seek requests belong to the session which is being stopped
+  SeekOffset.store(0);
+
+  // Reset the speed only when the flight data came from this replay. Do not
+  // touch flight data when the replay was already stopped or when the next
+  // file has not been opened yet.
+  if (DataOwned.exchange(false)) {
     LockFlightData();
     GPS_INFO.Speed = 0;
     UnlockFlightData();
   }
+
   Enabled = false;
+  ReadLine(NULL);  // close the file
+
+  // discard replay events which have not been processed by the UI thread yet
+  InputEvents::clearReplayEvents();
 }
 
 
 void ReplayLogger::Start(void) {
-  if (Enabled) {
-    Stop();
-  }
+  Stop();  // stop any previous replay, and join its thread
+
   flightstats.Reset();
   if (!UpdateInternal()) {
+    // The initialization above has read a part of the log : discard the events
+    // it queued, this replay never starts. The events of a replay which starts
+    // are kept, they are dispatched in the order of the track.
+    InputEvents::clearReplayEvents();
     MessageBoxX(
 	// LKTOKEN  _@M201_ = "Could not open IGC file!"
 		MsgToken<201>(),
 	// LKTOKEN  _@M305_ = "Flight replay"
 		MsgToken<305>(),
 		mbOk);
+    return;
+  }
+
+  // the replay is now driven by its own thread, at the replayed rate
+  try {
+    if (!replay_driver.Start()) {
+      StartupStore(_T(". ReplayLogger : failed to start replay thread%s"), NEWLINE);
+      Stop();
+    }
+  } catch (const std::exception& e) {
+    // Thread start can throw std::system_error (or a Poco exception, which
+    // derives from std::exception) : use the same cleanup as a false return.
+    StartupStore(_T(". ReplayLogger : failed to start replay thread : %s%s"),
+                 to_tstring(e.what()).c_str(), NEWLINE);
+    Stop();
   }
 }
 
@@ -455,9 +707,13 @@ void ReplayLogger::SetFilename(const TCHAR *name) {
 }
 
 bool ReplayLogger::Update(void) {
-  if (!Enabled)
+  if (!Enabled) {
     return false;
+  }
 
-  Enabled = UpdateInternal();
-  return Enabled;
+  if (!UpdateInternal()) {
+    Enabled = false;
+    return false;
+  }
+  return true;
 }

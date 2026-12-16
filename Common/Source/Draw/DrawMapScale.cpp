@@ -231,7 +231,7 @@ _skip1:
     if (ReplayLogger::IsEnabled()) {
 	lk::snprintf(Scale,_T("%s %.0fX"),
 		MsgToken<1350>(), // " REPLAY"
-		ReplayLogger::TimeScale);
+		ReplayLogger::TimeScale.load());
       _tcscat(Scale2, Scale);
     }
     if (BallastTimerActive) {

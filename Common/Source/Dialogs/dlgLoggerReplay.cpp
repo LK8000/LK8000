@@ -20,6 +20,13 @@ static void OnStopClicked(WndButton* pWnd) {
 }
 
 static void OnStartClicked(WndButton* pWnd) {
+  // Replay is only available in simulator mode. Do not rely on the menu label:
+  // custom key bindings can call this callback directly.
+  if (!SIMMODE) {
+    DoStatusMessage(MsgToken<2418>());  // "This option is locked while flying!"
+    return;
+  }
+
   WndProperty* wp;
   wp = wf->FindByName<WndProperty>(TEXT("prpIGCFile"));
   if (wp) {
@@ -44,11 +51,11 @@ static void OnRateData(DataField *Sender, DataField::DataAccessKind_t Mode){
 
   switch(Mode){
     case DataField::daGet:
-      Sender->Set(ReplayLogger::TimeScale);
+      Sender->Set(ReplayLogger::TimeScale.load());
     break;
     case DataField::daPut:
     case DataField::daChange:
-      ReplayLogger::TimeScale = Sender->GetAsFloat();
+      ReplayLogger::TimeScale.store(Sender->GetAsFloat());
     break;
   case DataField::daInc:
   case DataField::daDec:
@@ -78,7 +85,7 @@ void dlgLoggerReplayShowModal(void){
 
     wp = wf->FindByName<WndProperty>(TEXT("prpRate"));
     if (wp) {
-      wp->GetDataField()->SetAsFloat(ReplayLogger::TimeScale);
+      wp->GetDataField()->SetAsFloat(ReplayLogger::TimeScale.load());
       wp->RefreshDisplay();
     }
 
