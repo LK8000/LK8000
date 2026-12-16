@@ -132,9 +132,10 @@ double ElapsedSeconds(double Time, double LastTime, int Date, int LastDate) {
 }
 
 /*
- * Parse the date field of a $GPRMC sentence into a day number, or return a
- * negative value if the field is not a valid date. Only the difference between
- * two dates matters here, so the epoch of the day number is not relevant.
+ * Parse the date field of a $GPRMC sentence into a day number counted from
+ * 1980-01-01, or return a negative value if the field is not a valid date.
+ * Counting from an epoch before all the supported dates keeps every valid
+ * date nonnegative, so a negative value always means an invalid date.
  */
 int NMEADateDays(const char* StrDate) {
   for (int i = 0; i < 6; ++i) {
@@ -155,23 +156,24 @@ int NMEADateDays(const char* StrDate) {
   }
 
   /*
-   * Day number since 2000-01-01, valid from 1980 to 2079 : the dates before
-   * 2000 give a negative value. One leap day every four years is enough for
-   * this range (2000 is a leap year, 2100 is out of the range), and the
-   * division of a negative year difference must be floored, so the leap days
-   * are counted from absolute years instead.
+   * Day number since 1980-01-01, valid from 1980 to 2079 : every supported
+   * date is nonnegative, so a negative value is reserved for invalid dates.
+   * One leap day every four years is enough for this range (2000 is a leap
+   * year, 2100 is out of the range). The leap days are counted from the epoch
+   * year, and the leap day of the current year is added by the month
+   * adjustment below.
    * The GPS week number rollover workaround of the RMC parser is not applied
    * here : only the difference between two dates of the same log is used.
    */
   static const int DaysToMonth[12] = {0,   31,  59,  90,  120, 151,
                                       181, 212, 243, 273, 304, 334};
-  const int LeapDays = (Year - 1) / 4 - (2000 - 1) / 4;
-  int Days = (Year - 2000) * 365 + LeapDays;
+  const int LeapDays = (Year - 1) / 4 - (1980 - 1) / 4;
+  int Days = (Year - 1980) * 365 + LeapDays;
   Days += DaysToMonth[Month - 1];
   if ((Month > 2) && ((Year % 4) == 0)) {
     ++Days;
   }
-  return Days + Day;
+  return Days + Day - 1;
 }
 
 /*
