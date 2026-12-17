@@ -27,6 +27,8 @@ Copyright_License {
 #include "Screen/OpenGL/Globals.hpp"
 #include "Screen/OpenGL/Features.hpp"
 
+#include "MessageLog.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <cstring>
@@ -305,6 +307,12 @@ TopCanvas::CreateEGL(EGLNativeDisplayType native_display,
     fprintf(stderr, "eglMakeCurrent() failed\n");
     exit(EXIT_FAILURE);
   }
+
+  DebugLog("OpenGL Vendor:   %s", glGetString(GL_VENDOR));
+  DebugLog("OpenGL Renderer: %s", glGetString(GL_RENDERER));
+  DebugLog("OpenGL Version:  %s", glGetString(GL_VERSION));
+  DebugLog("OpenGL Shading Language Version:  %s", glGetString(GL_SHADING_LANGUAGE_VERSION));
+  DebugLog("OpenGL extensions: %s", glGetString(GL_EXTENSIONS));  
 
   OpenGL::SetupContext();
   SetupViewport(effective_size);
