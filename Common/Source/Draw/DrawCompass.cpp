@@ -13,8 +13,8 @@
 
 void MapWindow::DrawCompass(LKSurface& Surface, const RECT& rc, const double angle) {
 
-    POINT ArrowL[] = { {0,-11}, {-5,9}, {0,3}, {0,-11} };
-    POINT ArrowR[] = { {0,-11}, { 5,9}, {0,3}, {0,-11} };
+    RasterPoint ArrowL[] = { {0,-11}, {-5,9}, {0,3}, {0,-11} };
+    RasterPoint ArrowR[] = { {0,-11}, { 5,9}, {0,3}, {0,-11} };
 
     const POINT Start = {
         rc.right - NIBLSCALE(11),
@@ -34,14 +34,14 @@ void MapWindow::DrawCompass(LKSurface& Surface, const RECT& rc, const double ang
     const auto hpOld = Surface.SelectObject(LKPen_Black_N0);
     const auto hbOld = Surface.SelectObject(CompassBrush);
 
-    Surface.Polygon(ArrowL);
+    Surface.DrawTriangleFan(ArrowL);
 
     LKBrush CompassShaddowBrush;
     CompassShaddowBrush.Create(RGB_GREY.MixColors(OverColorRef, 0.6));
 
     Surface.SelectObject(CompassShaddowBrush);
 
-    Surface.Polygon(ArrowR);
+    Surface.DrawTriangleFan(ArrowR);
 
     Surface.SelectObject(hbOld);
     Surface.SelectObject(hpOld);
