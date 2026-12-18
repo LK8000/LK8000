@@ -172,5 +172,5 @@ RoundRect(Canvas &canvas, int left, int top,
 
   assert(npoly < std::size(pt));
   if (npoly)
-    canvas.DrawPolygon(pt, npoly);
+    canvas.DrawTriangleFan(pt, npoly);
 }
