@@ -16,6 +16,7 @@ class LKSurface;
 class LKBrush;
 struct FLARM_TRAFFIC;
 struct FLARM_TRACE;
+struct RasterPoint;
 
 namespace Flarm {
 
@@ -34,6 +35,6 @@ size_t BrushIdx(const FLARM_TRACE& item);
 const LKBrush& Brush(const FLARM_TRAFFIC& item);
 const LKBrush& Brush(const FLARM_TRACE& item);
 
-void Arrow(LKSurface& Surface, const POINT& pt, double scale, double angle);
+void Arrow(LKSurface& Surface, const RasterPoint& pt, double scale, double angle);
 
 }  // namespace Flarm

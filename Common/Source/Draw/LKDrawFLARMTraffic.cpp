@@ -72,7 +72,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
 
   struct NearbyTraffic {
     const FLARM_TRAFFIC* traffic = nullptr;
-    POINT point = {};
+    RasterPoint point = {};
     double distance3d2 = 0.0;
   };
 
@@ -98,7 +98,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
       continue;
     }
 
-    const POINT sc = _Proj.ToRasterPoint(target_lat, target_lon);
+    const RasterPoint sc = _Proj.ToRasterPoint(target_lat, target_lon);
     const int64_t dx = static_cast<int64_t>(sc.x) - Orig_Aircraft.x;
     const int64_t dy = static_cast<int64_t>(sc.y) - Orig_Aircraft.y;
     const int64_t horizontal_distance2_pixel = dx * dx + dy * dy;
@@ -153,7 +153,7 @@ void MapWindow::LKDrawFLARMTraffic(LKSurface& Surface, const RECT& rc, const Scr
       continue;
     }
 
-    const POINT& sc = nearby.point;
+    const RasterPoint& sc = nearby.point;
     Flarm::Label(lbuffer, traffic);
 
     displaymode.Border = 1;

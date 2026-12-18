@@ -92,13 +92,13 @@ const LKBrush& Flarm::Brush(const FLARM_TRACE& item) {
   return Brush(BrushIdx(item));
 }
 
-void Flarm::Arrow(LKSurface& Surface, const POINT& pt, double scale, double angle) {
+void Flarm::Arrow(LKSurface& Surface, const RasterPoint& pt, double scale, double angle) {
   auto polygon =
-      std::to_array<POINT>({{-4, 5}, {0, -6}, {4, 5}, {0, 2}, {-4, 5}});
+      std::to_array<RasterPoint>({{0, -6}, {4, 5}, {0, 2}, {-4, 5}, {0, -6}});
   for (auto& p : polygon) {
     p.x *= scale;
     p.y *= scale;
   }
   PolygonTransform(pt, angle).Apply(polygon);
-  Surface.Polygon(polygon);
+  Surface.DrawTriangleFan(polygon);
 }
