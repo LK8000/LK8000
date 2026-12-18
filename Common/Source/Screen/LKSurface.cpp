@@ -287,13 +287,32 @@ void LKSurface::Polygon(const POINT *apt, size_t cpt, const RECT& ClipRect) {
 #endif
 }
 
+void LKSurface::DrawTriangleFan(std::span<const RasterPoint> pts) {
+#ifdef USE_GDI
+    ::Polygon(*this, pts.data(), pts.size());
+#else 
+    if (_pCanvas) {
+        _pCanvas->DrawTriangleFan(pts.data(), pts.size());
+    }
+#endif
+}
+
+#ifdef ENABLE_OPENGL
+void LKSurface::DrawTriangleFan(std::span<const FloatPoint> pts) {
+    if (_pCanvas) {
+        _pCanvas->DrawTriangleFan(pts.data(), pts.size());
+    }
+}
+#endif
+
+
 void LKSurface::FillTriangle(const FloatPoint& p1, const FloatPoint& p2, const FloatPoint& p3) {
 #ifdef USE_MEMORY_CANVAS
     if (_pCanvas) {
     _pCanvas->FillTriangle(p1, p2, p3);
     }
 #else
-    Polygon(ToTriangle(p1, p2, p3));
+    DrawTriangleFan(ToTriangle(p1, p2, p3));
 #endif
 }
 

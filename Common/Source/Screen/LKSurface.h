@@ -173,6 +173,11 @@ public:
     }
 #endif
 
+    void DrawTriangleFan(std::span<const RasterPoint> pts);
+#ifdef ENABLE_OPENGL
+    void DrawTriangleFan(std::span<const FloatPoint> pts);
+#endif
+    
     void FillTriangle(const FloatPoint& p1, const FloatPoint& p2, const FloatPoint& p3);
 
     void Polyline(const POINT *apt, int cpt);
