@@ -98,7 +98,6 @@ typedef struct {
 } NearestTopoItem;
 
 typedef struct{
-  BestCruiseTrack_t BestCruiseTrack;
   IndLandable_t IndLandable;	// landable icon style
   int UTF8Pictorials;
   bool InverseInfoBox;		// InfoBox black or white inverted, used also by LK styles

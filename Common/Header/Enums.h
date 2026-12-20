@@ -43,11 +43,6 @@ typedef enum{
 } AutoMacCready_t;
 
 typedef enum{
-  ctBestCruiseTrackDefault=0,
-  ctBestCruiseTrackAltA,
-}BestCruiseTrack_t;
-
-typedef enum{
   wpLandableDefault=0,
   wpLandableAltA,
 }IndLandable_t;

@@ -1,59 +1,83 @@
 /*
-   LK8000 Tactical Flight Computer -  WWW.LK8000.IT
-   Released under GNU/GPL License v.2 or later
-   See CREDITS.TXT file for authors and copyrights
-
-   $Id$
-*/
-
+ * LK8000 Tactical Flight Computer -  WWW.LK8000.IT
+ * Released under GNU/GPL License v.2 or later
+ * See CREDITS.TXT file for authors and copyrights
+ *
+ * File:   DrawBestCruiseTrack.cpp
+ */
 #include "externs.h"
 #include "LKObjects.h"
 #include "Library/PolygonTransform.h"
 
-void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig)
-{
-  if (OvertargetMode>OVT_TASK) return;
+void MapWindow::DrawBestCruiseTrack(LKSurface& Surface, const POINT& Orig) {
+  if (OvertargetMode > OVT_TASK) {
+    return;
+  }
+  if (DerivedDrawInfo.WaypointDistance < 0.010) {
+    return;
+  }
 
-  if (!ValidTaskPoint(ActiveTaskPoint)) return;
-
-  if (DerivedDrawInfo.WaypointDistance < 0.010) return;
-
+  double dAngle = DerivedDrawInfo.BestCruiseTrack - DisplayAngle;
   // dont draw bestcruise indicator if not needed
-  if (fabs(DerivedDrawInfo.BestCruiseTrack-DerivedDrawInfo.WaypointBearing)<2) { // 091202 10 to 2
-	return;
-  } 
+  if (std::abs(dAngle) < 2.) {  // 091202 10 to 2
+    return;
+  }
 
+  if (!ValidTaskPoint(ActiveTaskPoint)) {
+    return;
+  }
 
   const auto hpOld = Surface.SelectObject(LKPen_Blue_N1);
   const auto hbOld = Surface.SelectObject(LKBrush_Blue);
 
-  PolygonTransform transform(Orig, DerivedDrawInfo.BestCruiseTrack-DisplayAngle);
+  PolygonTransform transform(Orig, dAngle);
+  // clang-format off
 
-  if (Appearance.BestCruiseTrack == ctBestCruiseTrackDefault){
+  /* Arrow (y axis points down, 1 unit = 2 characters in x, shaft shortened)
+   *
+   *            2                   y = -70  tip (x = 0)
+   *           / \
+   *          /   \
+   *         /     \
+   *        /       \
+   *       /         \
+   *      /           \
+   *     /             \
+   *    /               \
+   *   1------0   4------3       y = -62  head base (x = -6..6)
+   *          |   |
+   *          |   |
+   *          6---5                 y = -40  shaft bottom (x = -1..1)
+   *            :
+   *            :   40 units
+   *            :
+   *   ---------O----------> x      y = 0    origin (0,0)
+   *            :
+   *            v
+   *            y
+   *
+   * 0:(-1,-62) pivot  1:(-6,-62)  2:(0,-70)  3:(6,-62)
+   * 4:(1,-62)         5:(1,-40)   6:(-1,-40)
+   *
+   * Vertex 0 sees every other vertex, so the same array works with both
+   * GDI Polygon(hdc, pts, 7) and a 7-vertex GL_TRIANGLE_FAN.
+   */
 
-    int dy = (long)(70); 
-    POINT Arrow[7] = { {-1,-40}, {1,-40}, {1,0}, {6,8}, {-6,8}, {-1,0}, {-1,-40}};
+  RasterPoint Arrow[7] = {
+    {-1, -62},
+    {-6, -62},
+    { 0, -70},
+    { 6, -62},
+    { 1, -62},
+    { 1, -40},
+    {-1, -40}
+  };
+  // clang-format on
 
-    Arrow[2].y -= dy;
-    Arrow[3].y -= dy;
-    Arrow[4].y -= dy;
-    Arrow[5].y -= dy;
+  transform.Apply(Arrow);
 
-    transform.Apply(Arrow);
-
-    Surface.Polygon(Arrow);
-
-  } else
-  if (Appearance.BestCruiseTrack == ctBestCruiseTrackAltA){
-
-    POINT Arrow[] = { {-1,-40}, {-1,-62}, {-6,-62}, {0,-70}, {6,-62}, {1,-62}, {1,-40}, {-1,-40}};
-
-    transform.Apply(Arrow);
-    Surface.Polygon(Arrow);
-  }
+  Surface.DrawTriangleFan(Arrow);
 
   Surface.SelectObject(hpOld);
   Surface.SelectObject(hbOld);
 }
-
-

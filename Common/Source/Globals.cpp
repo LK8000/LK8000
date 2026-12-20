@@ -492,8 +492,6 @@ void Globals_Init(void) {
 
   BallastSecsToEmpty = 120;
 
-  // Only used in MapWindow2, can be de-configured
-  Appearance.BestCruiseTrack=ctBestCruiseTrackAltA;
   // Landables style
   Appearance.IndLandable=wpLandableDefault;
 
