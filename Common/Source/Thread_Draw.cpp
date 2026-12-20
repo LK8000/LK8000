@@ -16,9 +16,6 @@
 #include "Draw/ScreenProjection.h"
 #include "OS/Sleep.h"
 #include "Window/WndMain.h"
-#ifndef USE_GDI
-#include "Screen/Canvas.hpp"
-#endif
 
 atomic_shared_flag MapWindow::ThreadSuspended;
 
@@ -76,7 +73,7 @@ void MapWindow::Initialize() {
 #ifndef ENABLE_OPENGL
     // paint draw window black to start
     DrawSurface.SetBackgroundTransparent();
-	DrawSurface.Blackness(MapRect.left, MapRect.top,MapRect.right-MapRect.left, MapRect.bottom-MapRect.top);
+    DrawSurface.Blackness(MapRect.left, MapRect.top,MapRect.right-MapRect.left, MapRect.bottom-MapRect.top);
 
     hdcMask.SetBackgroundOpaque();
     BackBufferSurface.Blackness(MapRect.left, MapRect.top,MapRect.right-MapRect.left, MapRect.bottom-MapRect.top);
