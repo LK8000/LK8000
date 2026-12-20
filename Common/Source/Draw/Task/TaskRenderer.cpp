@@ -22,12 +22,7 @@ void TaskRenderer::Draw(LKSurface& Surface, const RECT &rc, bool bFill) const {
 
     if (bFill) {
         if(IsPolygon()) {
-#ifdef ENABLE_OPENGL
-            Canvas& canvas = Surface;
-            canvas.DrawTriangleFan(_ScreenPoints.data(), _ScreenPoints.size());
-#else
-            Surface.Polygon(_ScreenPoints, rc);
-#endif
+            Surface.DrawTriangleFan(_ScreenPoints);
         }
     } else {
         Surface.Polyline(_ScreenPoints.data(), _ScreenPoints.size(), rc);
