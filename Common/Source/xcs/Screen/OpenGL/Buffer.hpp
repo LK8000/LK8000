@@ -34,6 +34,8 @@ Copyright_License {
 
 #include <assert.h>
 #include <stdlib.h>
+#include <span>
+#include <ranges>
 
 /**
  * This class represents an OpenGL buffer object.
@@ -56,6 +58,12 @@ public:
   }
 
   GLBuffer(const GLBuffer &) = delete;
+
+  template <std::ranges::contiguous_range R>
+    requires (std::ranges::sized_range<R>)
+  GLBuffer(const R& range) : GLBuffer() {
+    Load(range);
+  }
 
   ~GLBuffer() {
 #ifndef NDEBUG
@@ -86,6 +94,13 @@ public:
     Bind();
     Data(size, data);
     Unbind();
+  }
+
+  template <std::ranges::contiguous_range R>
+    requires (std::ranges::sized_range<R>)
+  void Load(const R& range) {
+    const std::span data(range);
+    Load(data.size_bytes(), data.data());
   }
 
   static void *MapWrite() {
@@ -143,7 +158,6 @@ public:
   }
 };
 
-class GLArrayBuffer : public GLBuffer<GL_ARRAY_BUFFER, GL_STATIC_DRAW> {
-};
+using GLArrayBuffer = GLBuffer<GL_ARRAY_BUFFER, GL_STATIC_DRAW>;
 
 #endif
