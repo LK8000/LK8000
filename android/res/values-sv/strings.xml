@@ -2,4 +2,12 @@
 <resources>
     <string name="default_language_code">sv</string>
     <string name="loading">Laddar LK8000…</string>
+    <string name="quit">Stänger av LK8000…</string>
+    <string name="error_external_storage">Extern lagring är inte tillgänglig. Stäng av USB-lagring.</string>
+    <string name="error_native_library">Misslyckades med att läsa in det inbyggda LK8000-biblioteket.\nRapportera detta problem till oss och inkludera följande information:\n</string>
+    <string name="upgrade_storage">LK8000 flyttar din data (%1$d MB) från katalogen LK8000/ till Android/data/%2$s/files/.\nDetta krävs av Google som ett led i arbetet med att förbättra din integritet.\nVänligen vänta, migreringen kan ta några minuter.</string>
+    <string name="close">Stäng</string>
+    <string name="warning">Varning !</string>
+    <string name="overwrite_download">Filen existerar redan. Vill du ladda ner den igen?</string>
+    <string name="download_title">LK8000 nedladdning</string>
 </resources>
