@@ -35,6 +35,13 @@ bool isDefaultProfile = false; // needed to avoid screensize changes from custom
 
 void LKParseProfileString(const char *sname, const char *svalue);
 
+namespace {
+  // Old profiles name altitude alarms 2 and 3 "AlarmMaxAltitude3" and "4".
+  // Files are written in order 1, 2, 3: once "AlarmMaxAltitude2" is seen the
+  // file uses the new names, so "AlarmMaxAltitude3" means alarm 3.
+  bool AlarmKeysNewNames = false;
+}
+
 
 //
 // Returns true if at least one value was found,
@@ -53,6 +60,7 @@ bool LKProfileLoad(const TCHAR *szFile) {
   }
 
   bool found = false;
+  AlarmKeysNewNames = false;
 
   unique_file_ptr fp = make_unique_file_ptr(szFile, TEXT("rb"));
   if (!fp) {
@@ -165,8 +173,16 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   }
   if (settings::read(sname, svalue, szRegistryAirspaceWarning, AIRSPACEWARNINGS)) return;
   if (settings::read(sname, svalue, szRegistryAlarmMaxAltitude1, AlarmMaxAltitude1)) return;
-  if (settings::read(sname, svalue, szRegistryAlarmMaxAltitude2, AlarmMaxAltitude2)) return;
-  if (settings::read(sname, svalue, szRegistryAlarmMaxAltitude3, AlarmMaxAltitude3)) return;
+  if (settings::read(sname, svalue, szRegistryAlarmMaxAltitude2, AlarmMaxAltitude2)) {
+    AlarmKeysNewNames = true;
+    return;
+  }
+  if (AlarmKeysNewNames) {
+    if (settings::read(sname, svalue, szRegistryAlarmMaxAltitude3, AlarmMaxAltitude3)) return;
+  } else {
+    if (settings::read(sname, svalue, "AlarmMaxAltitude3", AlarmMaxAltitude2)) return; // old name of alarm 2
+  }
+  if (settings::read(sname, svalue, "AlarmMaxAltitude4", AlarmMaxAltitude3)) return;  // old name of alarm 3
   if (settings::read(sname, svalue, szRegistryAlarmTakeoffSafety, AlarmTakeoffSafety)) return;
   if (settings::read(sname, svalue, szRegistryAltMargin, AltWarningMargin)) return;
   if (settings::read(sname, svalue, szRegistryAltMode, AltitudeMode_Config)) return;
