@@ -1903,6 +1903,25 @@ void InputEvents::eventService(const TCHAR *misc) {
   }
 
 
+  if (_tcscmp(misc, TEXT("FINALGLIDEABOVE")) == 0) {
+	// LKTOKEN  _@M932_ = "Above Final Glide"
+	Message::AddMessage(5000, MSG_FINALGLIDE, MsgToken<932>()); // 5 seconds
+	LKSound(_T("LK_LONGHITONE.WAV"));
+	return;
+  }
+  if (_tcscmp(misc, TEXT("FINALGLIDEBELOW")) == 0) {
+	// LKTOKEN  _@M933_ = "Below Final Glide"
+	Message::AddMessage(5000, MSG_FINALGLIDE, MsgToken<933>()); // 5 seconds
+	LKSound(_T("LK_LONGHITONE.WAV"));
+	return;
+  }
+  if (_tcscmp(misc, TEXT("FINALGLIDETERRAIN")) == 0) {
+	// LKTOKEN  _@M934_ = "Final Glide Through Terrain"
+	Message::AddMessage(5000, MSG_FINALGLIDE, MsgToken<934>()); // 5 seconds
+	LKSound(_T("LK_LONGHITONE.WAV"));
+	return;
+  }
+
   if (_tcscmp(misc, TEXT("GPSRESTART")) == 0) {
 	DoStatusMessage(MsgToken<928>(),NULL,false);
 	return;

@@ -70,6 +70,8 @@ bool Message::hidden = false;
 
 tstring Message::msgText;
 
+bool Message::bigFont = false;
+
 int Message::ScopeBlockRender::_Block = 0;
 
 void Message::Initialize(PixelRect rc) {
@@ -81,10 +83,17 @@ void Message::Initialize(PixelRect rc) {
     InitFont();
 }
 
+const LKFont& Message::GetFont() {
+    if (bigFont) {
+        return LK8OverlayBigFont;
+    }
+    return ScreenLandscape ? LK8InfoBigFont : MapWindowBoldFont;
+}
+
 void Message::InitFont() {
     // change message font for different resolutions
     // Caution, remember to set font also in Resize..
-    WndMsg.SetFont(ScreenLandscape ? LK8InfoBigFont : MapWindowBoldFont);
+    WndMsg.SetFont(GetFont());
     WndMsg.SetTextColor(RGB_BLACK);
     WndMsg.SetBkColor(RGB_WHITE);
 }
@@ -116,12 +125,11 @@ void Message::Resize() {
     hidden = true;
   }
   else {
+    WndMsg.SetFont(GetFont());
     WndMsg.SetWndText(msgText.c_str());
 
     LKWindowSurface Surface(WndMsg);
-    const auto oldfont = Surface.SelectObject(ScreenLandscape
-                                              ? LK8InfoBigFont
-                                              : MapWindowBoldFont);
+    const auto oldfont = Surface.SelectObject(GetFont());
 
     PixelSize tsize;
     Surface.GetTextSize(msgText.c_str(), &tsize);
@@ -169,6 +177,7 @@ void Message::Render() {
     // at subsecond interval
     const tstring previousText = std::move(msgText);
     msgText.clear();
+    bigFont = false;
 
     {
         const std::lock_guard lock(CritSec_Messages);
@@ -198,6 +207,7 @@ void Message::Render() {
                 msgText += _T("\r\n"); // add a line separator
             }
             msgText += It->text; // append text
+            bigFont = bigFont || (It->type == MSG_FINALGLIDE);
 
             ++It; // advance to next
         }
