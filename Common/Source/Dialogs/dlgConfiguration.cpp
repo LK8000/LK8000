@@ -2963,8 +2963,7 @@ DataField* dfe = wp->GetDataField();
 
   wp = pForm->FindByName<WndProperty>(TEXT("prpTaskFinishRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(FinishRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), FinishRadius);
     wp->RefreshDisplay();
   }
 
@@ -2983,8 +2982,7 @@ DataField* dfe = wp->GetDataField();
 
   wp = pForm->FindByName<WndProperty>(TEXT("prpTaskStartRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(StartRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), StartRadius);
     wp->RefreshDisplay();
   }
 
@@ -3003,8 +3001,7 @@ DataField* dfe = wp->GetDataField();
 
   wp = pForm->FindByName<WndProperty>(TEXT("prpTaskSectorRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(SectorRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), SectorRadius);
     wp->RefreshDisplay();
   }
 
@@ -3945,9 +3942,7 @@ int ival;
 
   wp = pForm->FindByName<WndProperty>(TEXT("prpTaskFinishRadius"));
   if (wp) {
-    ival = iround(Units::FromDistance(wp->GetDataField()->GetAsFloat()));
-    if ((int)FinishRadius != ival) {
-      FinishRadius = ival;
+    if (GetDistanceValue(wp->GetDataField(), FinishRadius)) {
       taskchanged = true;
     }
   }
@@ -3964,9 +3959,7 @@ int ival;
 
   wp = pForm->FindByName<WndProperty>(TEXT("prpTaskStartRadius"));
   if (wp) {
-    ival = iround(Units::FromDistance(wp->GetDataField()->GetAsFloat()));
-    if ((int)StartRadius != ival) {
-      StartRadius = ival;
+    if (GetDistanceValue(wp->GetDataField(), StartRadius)) {
       taskchanged = true;
     }
   }
@@ -3983,9 +3976,7 @@ int ival;
 
   wp = pForm->FindByName<WndProperty>(TEXT("prpTaskSectorRadius"));
   if (wp) {
-    ival = iround(Units::FromDistance(wp->GetDataField()->GetAsFloat()));
-    if ((int)SectorRadius != ival) {
-      SectorRadius = ival;
+    if (GetDistanceValue(wp->GetDataField(), SectorRadius)) {
       taskchanged = true;
     }
   }

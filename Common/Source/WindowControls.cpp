@@ -1102,6 +1102,14 @@ bool DataFieldFloat::CreateKeyboard(void){
 	lk::strcpy(szText, GetAsString());
 	dlgNumEntryShowModal(szText,20);
 
+	if (mExactInput) {
+		// text can have less digits than the value : keep the value if text is unchanged
+		if (_tcscmp(szText, GetAsString()) != 0) {
+			SetAsFloat(StrToDouble(szText, nullptr));
+		}
+		return true;
+	}
+
 	SetAsFloat(floor((StrToDouble(szText, nullptr)/mStep)+0.5)*mStep);
 
 	return true;
