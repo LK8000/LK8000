@@ -12,6 +12,8 @@
 #include "Multimap.h"
 #include "Asset.hpp"
 #include "BatteryManager.h"
+#include "LKObjects.h"
+#include <iterator>
 
 extern bool FastZoom; // QUICKDRAW
 
@@ -107,6 +109,26 @@ static int rescale(int n) {
   }
   LKASSERT(0);
   return n; // impossible
+}
+
+//
+// Lightning bolt over the battery icon, shown while the battery is charging
+//
+static void DrawChargingBolt(LKSurface& Surface, const RasterPoint& origin, const PixelSize& size) {
+  // on the 64x32 grid of the battery icons, a little taller than the icon
+  constexpr struct { int x, y; } shape[] = {
+    {37, -5}, {17, 19}, {28, 19}, {23, 37}, {44, 12}, {33, 12}, {37, -5}
+  };
+
+  RasterPoint bolt[std::size(shape)];
+  for (size_t i = 0; i < std::size(shape); ++i) {
+    bolt[i].x = origin.x + shape[i].x * size.cx / 64;
+    bolt[i].y = origin.y + shape[i].y * size.cy / 32;
+  }
+
+  ScopeSelectObject pen(Surface, LKPen_Black_N1);
+  ScopeSelectObject brush(Surface, LKBrush_Yellow);
+  Surface.Polygon(bolt, std::size(bolt));
 }
 
 //
@@ -446,5 +468,8 @@ void MapWindow::DrawFlightMode(LKSurface& Surface, const RECT& rc)
 _drawbattery:
     if(ptmpBitmap) {
         ptmpBitmap->Draw(Surface, batteryPoint.x, batteryPoint.y, batteryNewSize.cx, batteryNewSize.cy);
+        if (PDABatteryFlag == Battery::CHARGING) {
+          DrawChargingBolt(Surface, batteryPoint, batteryNewSize);
+        }
     }
 }
