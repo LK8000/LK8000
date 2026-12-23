@@ -465,7 +465,7 @@
       <WndProperty Name="prpTaskFinishRadius" Caption="_@M295_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="100" Font="2" Help="_@H206_" Keyboard="1">
         <DataField Name="" DataType="double" DisplayFormat="%.2f %s" EditFormat="%.2f" Min="0" Max="100" Step="0.01" />
       </WndProperty>
-      <WndProperty Name="prpPGOptimizeRoute" Caption="_@M1686_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="100" Font="2" Help="_@H9999_">
+      <WndProperty Name="prpPGOptimizeRoute" Caption="_@M1686_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="100" Font="2" Help="_@H1368_">
         <DataField Name="" DataType="boolean"/>
       </WndProperty>
       <WndButton Name="cmdTaskRules" Caption="_@M690_" X="70" Y="-1" Width="-1"  Height="30" Font="2" OnClickNotify="OnTaskRulesClicked" />
