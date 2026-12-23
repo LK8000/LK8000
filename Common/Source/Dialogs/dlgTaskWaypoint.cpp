@@ -540,6 +540,8 @@ static void OnStartPointClicked(WndButton* pWnd){
 
 
 static void OnMoveAfterClicked(WndButton* pWnd){
+  ReadValues(); // don't lose values just edited
+  GetWaypointValues();
   LockTaskData();
   SwapWaypoint(twItemIndex);
   SetWaypointValues();
@@ -554,6 +556,8 @@ static void OnMoveAfterClicked(WndButton* pWnd){
 }
 
 static void OnMoveBeforeClicked(WndButton* pWnd){
+  ReadValues(); // don't lose values just edited
+  GetWaypointValues();
   LockTaskData();
   SwapWaypoint(twItemIndex-1);
   SetWaypointValues();
@@ -574,6 +578,8 @@ static void OnDetailsClicked(WndButton* pWnd){
 }
 
 static void OnRemoveClicked(WndButton* pWnd) {
+  ReadValues(); // don't lose values just edited
+  GetWaypointValues();
   LockTaskData();
   RemoveTaskPoint(twItemIndex);
   SetWaypointValues();
