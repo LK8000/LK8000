@@ -543,6 +543,7 @@ static void OnMoveAfterClicked(WndButton* pWnd){
   LockTaskData();
   SwapWaypoint(twItemIndex);
   SetWaypointValues();
+  SetValues(); // finish can be changed
   UnlockTaskData();
   if(pWnd) {
     WndForm * pForm = pWnd->GetParentWndForm();
@@ -556,6 +557,7 @@ static void OnMoveBeforeClicked(WndButton* pWnd){
   LockTaskData();
   SwapWaypoint(twItemIndex-1);
   SetWaypointValues();
+  SetValues(); // finish can be changed
   UnlockTaskData();
   if(pWnd) {
     WndForm * pForm = pWnd->GetParentWndForm();
@@ -575,6 +577,7 @@ static void OnRemoveClicked(WndButton* pWnd) {
   LockTaskData();
   RemoveTaskPoint(twItemIndex);
   SetWaypointValues();
+  SetValues(); // finish can be changed
   if (ActiveTaskPoint>=twItemIndex) {
     ActiveTaskPoint--;
   }

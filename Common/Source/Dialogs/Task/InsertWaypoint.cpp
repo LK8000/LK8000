@@ -7,6 +7,7 @@
 */
 
 #include "externs.h"
+#include "Calc/Task/TaskFinish.h"
 #include "Logger.h"
 #include "Dialogs.h"
 
@@ -78,6 +79,9 @@ void InsertWaypoint(int index, unsigned short append) {
 			if (Task[i+1].Index<0) {
 				ResetTaskWaypoint(i+1);
 				Task[i+1]=Task[i];
+				if (i > 0 && gTaskType == task_type_t::GP) {
+					ResetTaskWaypoint(i); // don't copy finish zone to the new point
+				}
 				Task[i].Index = index;
 				break;
 			}
@@ -88,8 +92,10 @@ void InsertWaypoint(int index, unsigned short append) {
 	case 2:
 		for (i=indexInsert; i<MAXTASKPOINTS-2; i++) {
 			if (Task[i+1].Index<0) {
+				task::release_finish(i);
 				ResetTaskWaypoint(i+1);
 				Task[i+1].Index = index;
+				task::reset_finish(i+1);
 				break;
 			}
 		}
