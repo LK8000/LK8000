@@ -333,7 +333,7 @@ void FillDataOptions() {
 	SetDataOption<LK_XC_PREDICTED_DIST, 2265, 2276>();		   // Additional Contest combined distance
 	SetDataOption<LK_XC_MEAN_SPEED, 2277, 2278>();		   // Additional Contest combined distance
 	SetDataOption<LK_XC_TYPE, 2495, 2495>();		   // Type of result in XC
-	SetDataOption<LK_TIMETASK, 2427, 2488>();		   // Elapsed task time (time since start
+	SetDataOption<LK_TIMETASK, 2427, 2428>();		   // Elapsed task time (time since start
 	SetDataOption<LK_HEART_RATE, 2500, 2501>();		   // Pilot Heart rate in bpm
 	SetDataOption<LK_AVERAGE_GS, 2502, 2503>();		   // Average speed for Eff Time
 	SetDataOption<LK_NEXT_AVG_ETE, 2505, 2506>();		   // NextETE with AvgGS
