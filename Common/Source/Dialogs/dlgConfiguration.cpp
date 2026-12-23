@@ -762,6 +762,73 @@ static void OnAirspaceWarningParamsClicked(WndButton* pWnd) {
     dlgAirspaceWarningParamsShowModal();
 }
 
+// Units page: one choice for the five flight units (speed, distance, task
+// speed, altitude, climb). Last choice of the list is "mixed" (no change).
+namespace {
+  const TCHAR* const UnitFields[] = {
+    _T("prpUnitsSpeed"), _T("prpUnitsDistance"), _T("prpUnitsTaskSpeed"),
+    _T("prpUnitsAltitude"), _T("prpUnitsLift")
+  };
+  constexpr int UnitPresets[][std::size(UnitFields)] = {
+    { 2, 2, 2, 1, 1 }, // km/h, km, km/h, m, m/s
+    { 0, 0, 0, 0, 2 }, // mph, mi, mph, ft, ft/min
+    { 1, 1, 1, 0, 0 }, // kt, nm, kt, ft, kt
+  };
+  constexpr int MixedUnits = std::size(UnitPresets);
+
+  bool ApplyingPreset = false;
+
+  /** preset matching the fields as shown now, or MixedUnits */
+  int CurrentUnitsPreset(WndForm* pForm) {
+    for (int p = 0; p < MixedUnits; ++p) {
+      bool same = true;
+      for (unsigned i = 0; same && i < std::size(UnitFields); ++i) {
+        auto wp = pForm->FindByName<WndProperty>(UnitFields[i]);
+        same = wp && wp->GetDataField()->GetAsInteger() == UnitPresets[p][i];
+      }
+      if (same) {
+        return p;
+      }
+    }
+    return MixedUnits;
+  }
+}
+
+static void OnUnitsPreset(DataField *Sender, DataField::DataAccessKind_t Mode) {
+  if (Mode != DataField::daChange || ApplyingPreset) {
+    return;
+  }
+  const int preset = Sender->GetAsInteger();
+  auto pForm = Sender->GetOwner().GetParentWndForm();
+  if (!pForm || preset < 0 || preset >= MixedUnits) {
+    return;
+  }
+  ApplyingPreset = true;
+  for (unsigned i = 0; i < std::size(UnitFields); ++i) {
+    auto wp = pForm->FindByName<WndProperty>(UnitFields[i]);
+    if (wp) {
+      wp->GetDataField()->Set(UnitPresets[preset][i]);
+      wp->RefreshDisplay();
+    }
+  }
+  ApplyingPreset = false;
+}
+
+// One of the five units was changed: show the preset it matches now.
+static void OnUnitChanged(DataField *Sender, DataField::DataAccessKind_t Mode) {
+  if (Mode != DataField::daChange || ApplyingPreset) {
+    return;
+  }
+  auto pForm = Sender->GetOwner().GetParentWndForm();
+  auto wp = pForm ? pForm->FindByName<WndProperty>(_T("prpUnitsPreset")) : nullptr;
+  if (wp && wp->GetDataField()->getCount() > 0) {
+    ApplyingPreset = true;
+    wp->GetDataField()->Set(CurrentUnitsPreset(pForm));
+    wp->RefreshDisplay();
+    ApplyingPreset = false;
+  }
+}
+
 static void OnAirspaceFilesClicked(WndButton* pWnd) {
   dlgAirspaceFilesShowModal();
 }
@@ -1343,6 +1410,8 @@ static CallBackTableEntry_t CallBackTable[]={
   CallbackEntry(OnWaypointFilesClicked),
   CallbackEntry(OnAirspaceModeClicked),
   CallbackEntry(OnAirspaceWarningParamsClicked),
+  CallbackEntry(OnUnitsPreset),
+  CallbackEntry(OnUnitChanged),
   CallbackEntry(OnUTCData),
   CallbackEntry(OnNextClicked),
   CallbackEntry(OnPrevClicked),
@@ -2251,6 +2320,18 @@ DataField* dfe = wp->GetDataField();
     dfe->addEnumText(TEXT("m/s"));
     dfe->addEnumText(TEXT("ft/min"));
     dfe->Set(Units::VerticalSpeedUnit_Config);
+    wp->RefreshDisplay();
+  }
+
+  // after the five unit fields: it shows the preset they match
+  wp = pForm->FindByName<WndProperty>(TEXT("prpUnitsPreset"));
+  if (wp) {
+    DataField* dfe = wp->GetDataField();
+    dfe->addEnumText(MsgToken<2532>()); // Metric
+    dfe->addEnumText(MsgToken<2533>()); // Imperial
+    dfe->addEnumText(MsgToken<2534>()); // Nautical
+    dfe->addEnumText(MsgToken<2535>()); // Mixed
+    dfe->Set(CurrentUnitsPreset(pForm));
     wp->RefreshDisplay();
   }
 

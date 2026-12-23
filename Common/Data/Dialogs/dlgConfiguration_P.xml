@@ -311,32 +311,35 @@
     </WndFrame>
 
     <WndFrame Name="frmUnits" X="1" Y="0" Width="-1" Height="222" Font="2">
-      <WndProperty Name="prpUnitsSpeed" Caption="_@M61_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H170_">
+      <WndProperty Name="prpUnitsPreset" Caption="_@M2531_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H1375_">
+        <DataField Name="" DataType="enum" Min="0" Max="50" Step="1" OnDataAccess="OnUnitsPreset"/>
+      </WndProperty>
+      <WndProperty Name="prpUnitsSpeed" Caption="_@M61_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H170_">
+        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1" OnDataAccess="OnUnitChanged"/>
+      </WndProperty>
+      <WndProperty Name="prpUnitsDistance" Caption="_@M244_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H171_">
+        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1" OnDataAccess="OnUnitChanged"/>
+      </WndProperty>
+      <WndProperty Name="prpUnitsLift" Caption="_@M390_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H172_">
+        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1" OnDataAccess="OnUnitChanged"/>
+      </WndProperty>
+      <WndProperty Name="prpUnitsAltitude" Caption="_@M88_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H173_">
+        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1" OnDataAccess="OnUnitChanged"/>
+      </WndProperty>
+      <WndProperty Name="prpUnitsTaskSpeed" Caption="_@M691_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H174_">
+        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1" OnDataAccess="OnUnitChanged"/>
+      </WndProperty>
+      <WndProperty Name="prpUnitsLatLon" Caption="_@M917_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H175_">
         <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpUnitsDistance" Caption="_@M244_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H171_">
+      <WndProperty Name="prpPressureHg" Caption="_@M531_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H176_">
         <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpUnitsLift" Caption="_@M390_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H172_">
-        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
-      </WndProperty>
-      <WndProperty Name="prpUnitsAltitude" Caption="_@M88_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H173_">
-        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
-      </WndProperty>
-      <WndProperty Name="prpUnitsTaskSpeed" Caption="_@M691_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H174_">
-        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
-      </WndProperty>
-      <WndProperty Name="prpUnitsLatLon" Caption="_@M917_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H175_">
-        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
-      </WndProperty>
-      <WndProperty Name="prpPressureHg" Caption="_@M531_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H176_">
-        <DataField Name="" DataType="enum"  Min="0" Max="50" Step="1"/>
-      </WndProperty>
-      <WndProperty Name="prpUTCOffset" Caption="_@M758_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H177_">
+      <WndProperty Name="prpUTCOffset" Caption="_@M758_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H177_">
         <DataField Name="" DataType="time" DisplayFormat="%+02d:%02d" EditFormat="%.2f" Min="-13" Max="13" Step="0.25" OnDataAccess="OnUTCData"/>
       </WndProperty>
-      <WndProperty Name="prpLocalTime" Caption="_@M402_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" ReadOnly="1"/>
-      <WndProperty Name="prpEarthModel" Caption="_@M2391_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" >
+      <WndProperty Name="prpLocalTime" Caption="_@M402_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" ReadOnly="1"/>
+      <WndProperty Name="prpEarthModel" Caption="_@M2391_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" >
         <DataField Name="" DataType="enum"/>
       </WndProperty>
     </WndFrame>
