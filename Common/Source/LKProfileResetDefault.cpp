@@ -296,7 +296,7 @@ void LKProfileResetDefault() {
 
   GearWarningMode=0;
 
-  GearWarningAltitude=200;
+  GearWarningAltitude=200000; // 200 m, stored x1000
 
   FinishMinHeight = 0;
 
