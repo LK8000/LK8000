@@ -77,7 +77,7 @@ int GetInfoboxType(int i) {
 
 int GetInfoboxIndex(int i, MapWindow::Mode::TModeFly dmMode) {
     int retval = 0;
-    if (i < 0 || i > 8) return LK_ERROR;
+    if (i < 1 || i > 8) return LK_ERROR; // slots are 1..8
 
     switch (dmMode) {
         case MapWindow::Mode::MODE_FLY_CRUISE:

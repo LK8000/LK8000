@@ -160,7 +160,10 @@ void bottom_bar::draw_data(LKSurface& Surface) {
 }
 
 void bottom_bar::draw_fly_mode_data(LKSurface& Surface, MapWindow::Mode::TModeFly mode) const {
-  for (unsigned i = 1; i <= get_box_count(); ++i) {
+  // Only 8 values can be configured for each stripe, but in portrait the bar
+  // can have more boxes (2 rows). Leave the others empty.
+  const unsigned count = std::min(get_box_count(), 8U);
+  for (unsigned i = 1; i <= count; ++i) {
     draw_lkvalues_data(Surface, i - 1, GetInfoboxIndex(i, mode));
   }
 }
