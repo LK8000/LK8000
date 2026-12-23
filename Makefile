@@ -1011,6 +1011,7 @@ CALC	:=\
 	$(CLC)/ThermalBand.cpp \
 	$(CLC)/ThermalHistory.cpp \
 	$(CLC)/ThermalLocator.cpp \
+	$(CLC)/ThermalTrend.cpp \
 	$(CLC)/TotalEnergy.cpp\
 	$(CLC)/Trace.cpp \
 	$(CLC)/Turning.cpp \

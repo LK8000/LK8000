@@ -177,7 +177,8 @@ void bottom_bar::draw_lkvalues_data(LKSurface& Surface, unsigned box_num, short 
     if (custom_title) {
       lk::strcpy(Title, custom_title);
     }
-    draw_box(Surface, box_num, Value, valid ? Unit : nullptr, Title, Bmp);
+    const LKColor value_color = MapWindow::LKValueColor(value_id, _text_color, !INVERTCOLORS);
+    draw_box(Surface, box_num, Value, valid ? Unit : nullptr, Title, Bmp, value_color);
   }
 }
 
@@ -300,7 +301,7 @@ static void CropString(TCHAR* String, unsigned max_char) {
  * @Unit : if nullptr, amber color is used to draw the value.
  */
 void bottom_bar::draw_box(LKSurface& Surface, unsigned box_num, TCHAR* Value, TCHAR* Unit, TCHAR* Title,
-                          DrawBmp_t& Bmp) const {
+                          DrawBmp_t& Bmp, const LKColor& valid_color) const {
   PixelRect box_rect = {_rect.GetTopLeft(), _box_size};
   box_rect.Offset((box_num % _col_count) * _box_size.cx, (box_num / _col_count) * _box_size.cy +
           IBLSCALE(2));
@@ -321,7 +322,7 @@ void bottom_bar::draw_box(LKSurface& Surface, unsigned box_num, TCHAR* Value, TC
     Surface.SelectObject(LK8BottomBarValueFont);
 
     PixelScalar value_y = box_rect.top + _title_height + (_value_size.cy / 2);
-    LKColor value_color = Unit ? _text_color : (IsDithered() ? RGB_WHITE : RGB_AMBER);
+    LKColor value_color = Unit ? valid_color : (IsDithered() ? RGB_WHITE : RGB_AMBER);
 
     MapWindow::LKWriteText(Surface, Value, box_center.x, value_y, WTMODE_NORMAL, WTALIGN_CENTER, value_color, false);
 

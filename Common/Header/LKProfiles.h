@@ -64,6 +64,7 @@ extern const char szRegistryAutoOrientScale[];
 extern const char szRegistryAutoWind[];
 extern const char szRegistryAutoZoom[];
 extern const char szRegistryAverEffTime[];
+extern const char szRegistryThermalTrendTime[];
 extern const char szRegistryBallastSecsToEmpty[];
 extern const char szRegistryBarOpacity[];
 extern const char szRegistryBestWarning[];
