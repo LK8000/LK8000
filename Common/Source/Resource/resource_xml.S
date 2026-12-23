@@ -157,6 +157,7 @@
     binfile IDR_XML_CUSTOMKEYS, Common/Data/Dialogs/dlgCustomKeys.xml
     binfile IDR_XML_BOTTOMBAR, Common/Data/Dialogs/dlgBottomBar.xml
     binfile IDR_XML_INFOPAGES, Common/Data/Dialogs/dlgInfoPages.xml
+    binfile IDR_XML_INFOPAGES_L, Common/Data/Dialogs/dlgInfoPages_L.xml
     binfile IDR_XML_WAYPOINTTERRAIN, Common/Data/Dialogs/dlgWaypointOutOfTerrain.xml
     binfile IDR_XML_TEAMCODE, Common/Data/Dialogs/dlgTeamCode.xml
     binfile IDR_XML_TASKRULES, Common/Data/Dialogs/dlgTaskRules.xml
