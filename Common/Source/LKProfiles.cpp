@@ -62,8 +62,10 @@ const char szRegistryAirspaceWarningRepeatTime[] = "AirspaceWarningRepeatTime1";
 const char szRegistryAirspaceWarningVerticalMargin[] = "AirspaceWarningVerticalMargin1";
 const char szRegistryAirspaceWarning[] = "AirspaceWarn";
 const char szRegistryAlarmMaxAltitude1[] = "AlarmMaxAltitude1";
-const char szRegistryAlarmMaxAltitude2[] = "AlarmMaxAltitude3";
-const char szRegistryAlarmMaxAltitude3[] = "AlarmMaxAltitude4";
+// Older versions saved alarm 2 as "AlarmMaxAltitude3" and alarm 3 as
+// "AlarmMaxAltitude4". LKProfileLoad.cpp still reads those files.
+const char szRegistryAlarmMaxAltitude2[] = "AlarmMaxAltitude2";
+const char szRegistryAlarmMaxAltitude3[] = "AlarmMaxAltitude3";
 const char szRegistryAlarmTakeoffSafety[] = "AlarmTakeoffSafety";
 const char szRegistryAltMargin[] = "AltMargin1";
 const char szRegistryAltMode[] = "AltitudeMode";
