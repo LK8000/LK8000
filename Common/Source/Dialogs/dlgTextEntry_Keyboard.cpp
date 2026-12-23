@@ -20,6 +20,7 @@
 #include <memory>
 
 static bool first= false;
+static bool edited = false; // text was changed by user, also when the result is the same
 static WndProperty * wKeyboardPopupWndProperty = nullptr;
 
 #define MAX_TEXTENTRY 40
@@ -121,6 +122,7 @@ static bool FormKeyDown(WndForm* pWnd, unsigned KeyCode) {
     case KEY_LEFT:
       if (cursor<1)
         return true; // min width
+      edited = true;
       cursor--;
       edittext[cursor] = 0;
       UpdateKeyLayout(pWnd);
@@ -130,6 +132,7 @@ static bool FormKeyDown(WndForm* pWnd, unsigned KeyCode) {
 }
 
 static void ClearText(WndForm* pForm) {
+  edited = true;
   cursor = 0;
   memset(edittext, 0, sizeof(TCHAR)*MAX_TEXTENTRY);
 
@@ -178,6 +181,7 @@ static void OnSpace(WndButton* pWnd) {
 }
 
 static void OnDel(WndButton* pWnd) {
+  edited = true;
   first = false;
   PlayResource(TEXT("IDR_WAV_CLICK"));
   if (cursor >0) {
@@ -306,6 +310,8 @@ static void dlgTextEntryKeyboardShowModal(TCHAR *text, int width, unsigned ResID
   }
 
   wf->SetKeyDownNotify(FormKeyDown);
+
+  edited = false; // set by the first ClearText
   wf->ShowModal();
   LK_tcsncpy(text, edittext, width-1);
 
@@ -319,9 +325,11 @@ void dlgTextEntryShowModal(TCHAR *text, int width, key_filter_interface* filter)
   key_filter = nullptr;
 }
 
-void dlgNumEntryShowModal(TCHAR *text, int width) {
+bool dlgNumEntryShowModal(TCHAR *text, int width) {
+  edited = false;
   first = true;
   dlgTextEntryKeyboardShowModal(text, width, ScreenLandscape ? IDR_XML_NUMENTRY_KEYBOARD_L : IDR_XML_NUMENTRY_KEYBOARD_P);
+  return edited;
 }
 
 BOOL dlgKeyboard(WndProperty* theProperty) {

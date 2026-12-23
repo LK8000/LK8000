@@ -15,6 +15,7 @@
 #include "WindowControls.h"
 #include "CTaskFileHelper.h"
 #include "resource.h"
+#include "Calc/Task/TaskFinish.h"
 #include "utils/printf.h"
 #include "Waypoints/SetHome.h"
 #include "LocalPath.h"
@@ -26,6 +27,32 @@
 extern void ResetTaskWaypoint(int j);
 
 static bool showAdvanced= false;
+
+/**
+ * Edit zone of a turnpoint just added at the end of the task.
+ * It is the last point for now, so finish settings must follow its own zone.
+ */
+static void EditNewTurnpoint(int index) {
+  LockTaskData();
+  task::reset_finish(index);
+  if (gTaskType == task_type_t::GP) {
+    Task[index].AATCircleRadius = SectorRadius;
+  }
+  task::adopt_finish(index);
+  const sector_type_t old_type = FinishLine;
+  const double old_radius = FinishRadius;
+  UnlockTaskData();
+
+  dlgTaskWaypointShowModal(index, 1, true); // normal waypoint
+
+  LockTaskData();
+  // unless the finish itself was edited, using Prev/Next buttons
+  const bool same_radius = fabs(FinishRadius - old_radius) < 0.001; // meter
+  if (!dlgTaskWaypointFinishEdited() && FinishLine == old_type && same_radius) {
+    task::adopt_finish(index);
+  }
+  UnlockTaskData();
+}
 
 static int UpLimit=0;
 static int LowLimit=0;
@@ -308,7 +335,9 @@ static void OnTaskListEnter(WindowControl * Sender, WndListFrame::ListInfo_t *Li
 				// Set initial wp as the finish by default, or home if nonex
 				LockTaskData();
                 // ItemIndex is already checked for > 0 no need to test twice
+				task::release_finish(ItemIndex - 1);
 				Task[ItemIndex].Index = Task[0].Index;
+				task::reset_finish(ItemIndex);
 				UnlockTaskData();
 
 			} else {
@@ -320,8 +349,14 @@ static void OnTaskListEnter(WindowControl * Sender, WndListFrame::ListInfo_t *Li
 		if (ValidWayPoint(res)){
 
 			LockTaskData();
+			if (!isfinish) {
+				task::release_finish(ItemIndex - 1);
+			}
 			ResetTaskWaypoint(ItemIndex);
 			Task[ItemIndex].Index = res;
+			if (isfinish) {
+				task::reset_finish(ItemIndex);
+			}
 
 			UnlockTaskData();
 			if (ItemIndex==0) {
@@ -331,7 +366,7 @@ static void OnTaskListEnter(WindowControl * Sender, WndListFrame::ListInfo_t *Li
 			} else {
 				if (UseAATTarget()) {
 					// only need to set properties for finish
-					dlgTaskWaypointShowModal(ItemIndex, 1, true); // normal waypoint
+					EditNewTurnpoint(ItemIndex);
 				}
 			}
 

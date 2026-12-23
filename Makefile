@@ -1051,6 +1051,7 @@ TASK	:=\
 	$(TSK)/TaskAltitudeRequired.cpp\
 	$(TSK)/TaskSpeed.cpp\
 	$(TSK)/TaskStatistic.cpp\
+	$(TSK)/TaskFinish.cpp\
 	$(TSK)/TaskUtils.cpp\
 	$(TSK)/TimeGates.cpp\
 	$(TSK)/RefreshTask/CalculateAATTaskSectors.cpp\
