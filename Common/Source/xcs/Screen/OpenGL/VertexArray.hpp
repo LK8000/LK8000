@@ -34,7 +34,7 @@ struct GLVertexArray {
 
   RasterPoint v[SIZE];
 
-  void Bind(ScopeVertexPointer &vp) const {
+  void Bind(ScopeVertexPointer<OpenGL::Attribute::POSITION> &vp) const {
     vp.Update(v);
   }
 };
@@ -66,11 +66,11 @@ struct GLDonutVertices : public GLVertexArray<66> {
   GLDonutVertices(GLvalue center_x, GLvalue center_y,
                   GLvalue radius_inner, GLvalue radius_outer);
 
-  void BindInnerCircle(ScopeVertexPointer &vp) const {
+  void BindInnerCircle(ScopeVertexPointer<OpenGL::Attribute::POSITION> &vp) const {
     vp.Update(GL_VALUE, sizeof(v[0]) * 2, v);
   }
 
-  void BindOuterCircle(ScopeVertexPointer &vp) const {
+  void BindOuterCircle(ScopeVertexPointer<OpenGL::Attribute::POSITION> &vp) const {
     vp.Update(GL_VALUE, sizeof(v[0]) * 2, v + 1);
   }
 };
