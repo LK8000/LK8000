@@ -41,4 +41,14 @@ WndForm *dlgLoadFromXML(const CallBackTableEntry_t *LookUpTable, unsigned resID)
 /** Portrait top-strip dialogs (Target, Approach): cap height, align to map client, sync WndForm client. */
 void dlgApplyPortraitOverlayGeometry(WndForm* wf);
 
+/** Show a distance (meters) in user unit, without rounding it. */
+void SetDistanceValue(DataField* pField, double Distance);
+
+/**
+ * Read back a distance shown with #SetDistanceValue.
+ * Distance is left untouched if the field was not edited.
+ * @return true if Distance was changed.
+ */
+bool GetDistanceValue(DataField* pField, double& Distance);
+
 #endif // __DLGTOOLS_H

@@ -58,15 +58,13 @@ static void SetWaypointValues(bool first=false) {
 
   wp = wf->FindByName<WndProperty>(TEXT("prpAATCircleRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(Task[twItemIndex].AATCircleRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), Task[twItemIndex].AATCircleRadius);
     wp->RefreshDisplay();
   }
 
   wp = wf->FindByName<WndProperty>(TEXT("prpAATSectorRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(Task[twItemIndex].AATSectorRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), Task[twItemIndex].AATSectorRadius);
     wp->RefreshDisplay();
   }
 
@@ -223,8 +221,7 @@ static void SetValues(bool first) {
 
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskFinishRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(FinishRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), FinishRadius);
     wp->RefreshDisplay();
   }
 
@@ -246,8 +243,7 @@ static void SetValues(bool first) {
 
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskStartRadius"));
   if (wp) {
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(StartRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), StartRadius);
     wp->RefreshDisplay();
   }
 
@@ -273,8 +269,7 @@ static void SetValues(bool first) {
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskSectorRadius"));
   if (wp) {
     wp->SetVisible(gTaskType == task_type_t::DEFAULT);
-    wp->GetDataField()->SetAsFloat(round(Units::ToDistance(SectorRadius)*DISTANCE_ROUNDING)/DISTANCE_ROUNDING);
-    wp->GetDataField()->SetUnits(Units::GetDistanceName());
+    SetDistanceValue(wp->GetDataField(), SectorRadius);
     wp->RefreshDisplay();
   }
 
@@ -368,14 +363,16 @@ static void GetWaypointValues(void) {
 
     wp = wf->FindByName<WndProperty>(TEXT("prpAATCircleRadius"));
     if (wp) {
-      changed = CHECK_CHANGED(Task[twItemIndex].AATCircleRadius,
-                    round(Units::FromDistance(wp->GetDataField()->GetAsFloat())));
+      if (GetDistanceValue(wp->GetDataField(), Task[twItemIndex].AATCircleRadius)) {
+        TaskModified = true;
+      }
     }
     
     wp = wf->FindByName<WndProperty>(TEXT("prpAATSectorRadius"));
     if (wp) {
-      changed = CHECK_CHANGED(Task[twItemIndex].AATSectorRadius,
-                    round(Units::FromDistance(wp->GetDataField()->GetAsFloat())));
+      if (GetDistanceValue(wp->GetDataField(), Task[twItemIndex].AATSectorRadius)) {
+        TaskModified = true;
+      }
     }
     
     wp = wf->FindByName<WndProperty>(TEXT("prpAATStartRadial"));
@@ -424,8 +421,9 @@ static void ReadValues(void) {
   
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskFinishRadius"));
   if (wp) {
-    changed = CHECK_CHANGED(FinishRadius,
-                  Units::FromDistance(wp->GetDataField()->GetAsFloat()));
+    if (GetDistanceValue(wp->GetDataField(), FinishRadius)) {
+      TaskModified = true;
+    }
   }
 
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskStartLine"));
@@ -437,8 +435,9 @@ static void ReadValues(void) {
 
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskStartRadius"));
   if (wp) {
-    changed = CHECK_CHANGED(StartRadius,
-                  Units::FromDistance(wp->GetDataField()->GetAsFloat()));
+    if (GetDistanceValue(wp->GetDataField(), StartRadius)) {
+      TaskModified = true;
+    }
   }
 
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskFAISector"));
@@ -450,8 +449,9 @@ static void ReadValues(void) {
 
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskSectorRadius"));
   if (wp) {
-    changed = CHECK_CHANGED(SectorRadius,
-                  round(Units::FromDistance(wp->GetDataField()->GetAsFloat())));
+    if (GetDistanceValue(wp->GetDataField(), SectorRadius)) {
+      TaskModified = true;
+    }
   }
 
   wp = wf->FindByName<WndProperty>(TEXT("prpAutoAdvance"));

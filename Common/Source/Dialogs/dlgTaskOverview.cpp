@@ -29,14 +29,6 @@ extern void ResetTaskWaypoint(int j);
 static bool showAdvanced= false;
 
 /**
- * Task point dialog always writes back the radius it shows, which is rounded.
- * return that radius, to know if it was really edited.
- */
-static double GetShownRadius(double radius) {
-  return Units::FromDistance(round(Units::ToDistance(radius) * DISTANCE_ROUNDING) / DISTANCE_ROUNDING);
-}
-
-/**
  * Edit zone of a turnpoint just added at the end of the task.
  * It is the last point for now, so finish settings must follow its own zone.
  */
@@ -48,14 +40,14 @@ static void EditNewTurnpoint(int index) {
   }
   task::adopt_finish(index);
   const sector_type_t old_type = FinishLine;
-  const double old_radius = GetShownRadius(FinishRadius);
+  const double old_radius = FinishRadius;
   UnlockTaskData();
 
   dlgTaskWaypointShowModal(index, 1, true); // normal waypoint
 
   LockTaskData();
   // unless the finish itself was edited, using Prev/Next buttons
-  const bool same_radius = fabs(FinishRadius - old_radius) < 1.0; // meter
+  const bool same_radius = fabs(FinishRadius - old_radius) < 0.001; // meter
   if (FinishLine == old_type && same_radius) {
     task::adopt_finish(index);
   }

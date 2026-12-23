@@ -433,10 +433,10 @@ void LoadChildsFromXML(WindowControl *Parent,
                     CallBackLookup<DataField::DataAccessCallback_t>(LookUpTable, OnDataAccess))
           );
         } else if (strcasecmp(DataType, "double")==0){
-          W->SetDataField(
-			        new DataFieldFloat(*W, EditFormat, DisplayFmt, Min, Max, 0, Step, Fine,
-                    CallBackLookup<DataField::DataAccessCallback_t>(LookUpTable, OnDataAccess))
-          );
+          auto pField = new DataFieldFloat(*W, EditFormat, DisplayFmt, Min, Max, 0, Step, Fine,
+                    CallBackLookup<DataField::DataAccessCallback_t>(LookUpTable, OnDataAccess));
+          pField->SetExactInput(AttributeToLong(*dataFieldNode, "ExactInput", 0) != 0);
+          W->SetDataField(pField);
         } else if (strcasecmp(DataType, "integer")==0){
           W->SetDataField(
               new DataFieldInteger(*W, EditFormat, DisplayFmt, (int)Min, (int)Max, (int)0, (int)Step,
@@ -620,4 +620,23 @@ void dlgApplyPortraitOverlayGeometry(WndForm* wf) {
   wf->SetLeft(rc.left);
   /* Re-sync client rect after outer resize (WndForm::SetCaption updates mClientWindow). */
   wf->SetCaption(wf->GetWndText());
+}
+
+void SetDistanceValue(DataField* pField, double Distance) {
+  const double Value = Units::ToDistance(Distance);
+  // never clamp a longer distance, loaded from a task file for example.
+  const double Max = pField->SetMax(Value);
+  pField->SetMax(std::max(Max, Value));
+
+  pField->SetAsFloat(Value);
+  pField->SetUnits(Units::GetDistanceName());
+}
+
+bool GetDistanceValue(DataField* pField, double& Distance) {
+  const double Value = pField->GetAsFloat();
+  if (fabs(Value - Units::ToDistance(Distance)) < 0.000001) {
+    return false; // not edited
+  }
+  Distance = Units::FromDistance(Value);
+  return true;
 }
