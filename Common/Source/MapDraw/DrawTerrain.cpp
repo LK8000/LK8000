@@ -162,6 +162,9 @@ private:
     unsigned last_height_scale;
     double last_terrain_whiteness;
     double last_realscale;
+    bool last_auto_contrast = false;
+    short last_terrain_contrast = 0;
+    short last_terrain_brightness = 0;
 
     unsigned height_scale; // scale factor  ((height - height_min) << height_scale) must be in [0 - 255] range
     int16_t height_min; // lower height visible terrain
@@ -896,6 +899,9 @@ public:
         if (&terrain_ramp == lastColorRamp &&
                 height_scale == last_height_scale &&
                 last_terrain_whiteness == TerrainWhiteness &&
+                last_auto_contrast == AutoContrast &&
+                last_terrain_contrast == TerrainContrast &&
+                last_terrain_brightness == TerrainBrightness &&
                 last_realscale == MapWindow::zoom.RealScale())
         {
             // no need to update the color table
@@ -905,10 +911,15 @@ public:
         lastColorRamp = &terrain_ramp;
         last_height_scale = height_scale;
         last_terrain_whiteness = TerrainWhiteness;
+        last_auto_contrast = AutoContrast;
+        last_terrain_contrast = TerrainContrast;
+        last_terrain_brightness = TerrainBrightness;
         last_realscale = MapWindow::zoom.RealScale();
 
 
+        // values from settings, replaced below if "Auto-Contrast" is ON
         short auto_contrast = TerrainContrast;
+        auto_brightness = TerrainBrightness;
 
         if (AutoContrast) {
             //
@@ -983,6 +994,7 @@ bool UpToDate(short TerrainContrast, short TerrainBrightness, short TerrainRamp,
 
     static short old_TerrainContrast(TerrainContrast);
     static short old_TerrainBrightness(TerrainBrightness);
+    static bool old_AutoContrast(AutoContrast);
     static short old_TerrainRamp(TerrainRamp);
     static short old_Shading(Shading);
     static double old_TerrainWhiteness(TerrainWhiteness);
@@ -992,11 +1004,13 @@ bool UpToDate(short TerrainContrast, short TerrainBrightness, short TerrainRamp,
             || old_TerrainWhiteness != TerrainWhiteness
             || old_TerrainContrast != TerrainContrast
             || old_TerrainBrightness != TerrainBrightness
+            || old_AutoContrast != AutoContrast
             || old_TerrainRamp != TerrainRamp
             || old_Shading != Shading ) {
 
         old_TerrainContrast = TerrainContrast;
         old_TerrainBrightness = TerrainBrightness;
+        old_AutoContrast = AutoContrast;
         old_TerrainWhiteness = TerrainWhiteness;
         old_TerrainRamp = TerrainRamp;
         old_Shading = Shading;
