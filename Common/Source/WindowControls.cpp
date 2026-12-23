@@ -1100,11 +1100,11 @@ int DataFieldFloat::SetFromCombo(int iDataFieldIndex, TCHAR *sValue) {
 bool DataFieldFloat::CreateKeyboard(void){
 	TCHAR szText[20];
 	lk::strcpy(szText, GetAsString());
-	dlgNumEntryShowModal(szText,20);
+	const bool edited = dlgNumEntryShowModal(szText,20);
 
 	if (mExactInput) {
-		// text can have less digits than the value : keep the value if text is unchanged
-		if (_tcscmp(szText, GetAsString()) != 0) {
+		// text can have less digits than the value : keep the value if nothing was typed
+		if (edited) {
 			SetAsFloat(StrToDouble(szText, nullptr));
 		}
 		return true;

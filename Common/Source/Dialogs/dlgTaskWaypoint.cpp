@@ -20,6 +20,7 @@ static void SetValues(bool first = false) ;
 static int twItemIndex= 0;
 static WndForm *wf=NULL;
 static int twType = 0; // start, turnpoint, finish
+static bool finish_edited = false; // finish type or radius changed since dialog was opened
 
 
 //frmTaskPointPicto
@@ -417,12 +418,16 @@ static void ReadValues(void) {
     auto dfe = wp->GetDataField();
     auto sectors = get_finish_sectors(gTaskType);
     changed = CHECK_CHANGED(FinishLine, sectors->type(dfe->GetAsInteger()));
+    if (changed) {
+      finish_edited = true;
+    }
   }
   
   wp = wf->FindByName<WndProperty>(TEXT("prpTaskFinishRadius"));
   if (wp) {
     if (GetDistanceValue(wp->GetDataField(), FinishRadius)) {
       TaskModified = true;
+      finish_edited = true;
     }
   }
 
@@ -694,7 +699,13 @@ static CallBackTableEntry_t CallBackTable[]={
 };
 
 
+bool dlgTaskWaypointFinishEdited() {
+  return finish_edited;
+}
+
 void dlgTaskWaypointShowModal(int itemindex, int tasktype, bool addonly, bool Moveallowed){
+
+  finish_edited = false;
 
     wf = dlgLoadFromXML(CallBackTable, ScreenLandscape ? IDR_XML_TASKWAYPOINT_L : IDR_XML_TASKWAYPOINT_P);
 
