@@ -1337,7 +1337,6 @@ bool MapWindow::LKFormatValue(const short lkindex, const bool lktitle,
 				if (lkindex == LK_HOME_DISTNM)
 				{
 					lk::strcpy(BufferUnit, TEXT("nm"));
-					lk::strcpy(BufferTitle, MsgToken<2493>());
 				}
 			}
 			else
