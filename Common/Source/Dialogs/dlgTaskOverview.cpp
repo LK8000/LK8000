@@ -48,7 +48,7 @@ static void EditNewTurnpoint(int index) {
   LockTaskData();
   // unless the finish itself was edited, using Prev/Next buttons
   const bool same_radius = fabs(FinishRadius - old_radius) < 0.001; // meter
-  if (FinishLine == old_type && same_radius) {
+  if (!dlgTaskWaypointFinishEdited() && FinishLine == old_type && same_radius) {
     task::adopt_finish(index);
   }
   UnlockTaskData();
