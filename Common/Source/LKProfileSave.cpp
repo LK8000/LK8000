@@ -84,6 +84,7 @@ void LKProfileSave(const TCHAR *szFile) {
   write_settings(szRegistryAutoWind, AutoWindMode_Config);
   write_settings(szRegistryAutoZoom, AutoZoom_Config);
   write_settings(szRegistryAverEffTime, AverEffTime);
+  write_settings(szRegistryThermalTrendTime, ThermalTrendTime);
 
   write_settings(szRegistryBarOpacity, BarOpacity);
   write_settings(szRegistryBestWarning, BestWarning);

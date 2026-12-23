@@ -7,6 +7,7 @@
 */
 
 #include "externs.h"
+#include "Asset.hpp"
 #include "McReady.h"
 #include "InputEvents.h"
 #include "Logger.h"
@@ -133,6 +134,20 @@ void MapWindow::LKgetOLCBmp(CContestMgr::TType Type,DrawBmp_t *Bmp,TCHAR *Buffer
 			if (Bmp != NULL) *Bmp = BmpFF;
 			break;
 	}
+}
+
+// Thermal trend while circling : green when the present climb is worth it, orange when it is weaker.
+// Any other value keeps its normal colour.
+LKColor MapWindow::LKValueColor(short lkindex, const LKColor& normal, bool light_background) {
+	if (lkindex == LK_TH_TREND && !IsDithered()) {
+		if (DerivedDrawInfo.ThermalTrendCompare > 0) {
+			return light_background ? RGB_DGREEN1 : RGB_GREEN;
+		}
+		if (DerivedDrawInfo.ThermalTrendCompare < 0) {
+			return light_background ? LKColor(190, 80, 0) : RGB_ORANGE;
+		}
+	}
+	return normal;
 }
 
 //
@@ -3426,6 +3441,29 @@ lkfin_ete:
             }
             break;
 
+
+		// climb to expect now, with an arrow when it is getting stronger or weaker
+		case LK_TH_TREND:
+			if (DerivedDrawInfo.ThermalTrend <= 0) {
+				lk::strcpy(BufferValue, TEXT(NULLMEDIUM));
+			} else {
+				valid = true;
+				value = Units::ToVerticalSpeed(DerivedDrawInfo.ThermalTrend);
+				const TCHAR* arrow = _T("");
+				if (DerivedDrawInfo.ThermalTrendDirection > 0) {
+					arrow = _T("\u2191"); // upwards arrow
+				} else if (DerivedDrawInfo.ThermalTrendDirection < 0) {
+					arrow = _T("\u2193"); // downwards arrow
+				}
+				lk::snprintf(BufferValue, (value < 20) ? TEXT("%.1lf%s") : TEXT("%.0lf%s"), value, arrow);
+			}
+			lk::snprintf(BufferUnit, TEXT("%s"), Units::GetVerticalSpeedName());
+			if (lktitle)
+				// LKTOKEN  _@M2523_ = "Thermal Trend", _@M2524_ = "Th.Trnd"
+				lk::strcpy(BufferTitle, MsgToken<2524>());
+			else
+				lk::strcpy(BufferTitle, DataOptionsTitle(lkindex));
+			break;
 
 		case LK_DUMMY:
 			lk::strcpy(BufferValue,_T(NULLLONG));

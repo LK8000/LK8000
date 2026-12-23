@@ -230,6 +230,7 @@ void LKProfileResetDefault() {
   NewMapDeclutter = dmLow;
 
   AverEffTime = (AverEffTime_t)ae30seconds;
+  ThermalTrendTime = 30;
 
   if (IsDithered())
       BgMapColor_Config = 0; // white

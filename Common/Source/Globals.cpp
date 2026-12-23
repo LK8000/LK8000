@@ -253,6 +253,7 @@ void Globals_Init(void) {
   ConfIP11=1, ConfIP12=1, ConfIP13=1, ConfIP14=1, ConfIP15=1, ConfIP16=1, ConfIP17=1, ConfIP21=1, ConfIP22=1;
   ConfIP23=1, ConfIP24=1, ConfIP31=1, ConfIP32=1, ConfIP33=1;
   AverEffTime=0;
+  ThermalTrendTime=30;
   DrawBottom=false;
   BottomMode=BM_CRU;
   TopSize=0;

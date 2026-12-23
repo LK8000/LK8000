@@ -82,6 +82,9 @@ static short config_page[4]={0,0,0,0}; // remember last page we were using, for 
 #define FIRST_INFOBOX_PAGE 13 
 #define MAXNUMDEVICES 6     // A B C D E F
 
+// Choices for the Thermal Trend period, in minutes
+static constexpr int ThermalTrendTimes[] = {5, 10, 15, 20, 30, 45, 60};
+
 static WndFrame *wConfig[NUMOFCONFIGPAGES]={};
 
 struct ConfigPageNames_t {
@@ -2859,6 +2862,22 @@ DataField* dfe = wp->GetDataField();
     wp->RefreshDisplay();
  }
 
+  wp = pForm->FindByName<WndProperty>(TEXT("prpThermalTrendTime"));
+  if (wp) {
+    DataField* dfe = wp->GetDataField();
+    int selected = 0;
+    for (int i = 0; i < static_cast<int>(std::size(ThermalTrendTimes)); ++i) {
+      TCHAR text[20];
+      lk::snprintf(text, _T("%d min"), ThermalTrendTimes[i]);
+      dfe->addEnumText(text);
+      if (ThermalTrendTimes[i] <= ThermalTrendTime) {
+        selected = i;
+      }
+    }
+    dfe->Set(selected);
+    wp->RefreshDisplay();
+  }
+
   wp = pForm->FindByName<WndProperty>(TEXT("prpBgMapcolor"));
   if (wp) {
     DataField* dfe = wp->GetDataField();
@@ -4210,6 +4229,13 @@ int ival;
       AverEffTime = 
 	(wp->GetDataField()->GetAsInteger());
         LKSW_ResetLDRotary=true;
+    }
+  }
+  wp = pForm->FindByName<WndProperty>(TEXT("prpThermalTrendTime"));
+  if (wp) {
+    const int i = wp->GetDataField()->GetAsInteger();
+    if (i >= 0 && i < static_cast<int>(std::size(ThermalTrendTimes))) {
+      ThermalTrendTime = ThermalTrendTimes[i];
     }
   }
   wp = pForm->FindByName<WndProperty>(TEXT("prpBgMapcolor"));

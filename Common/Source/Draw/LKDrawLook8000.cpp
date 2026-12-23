@@ -48,6 +48,10 @@ constexpr bool isOverlayHidden(int Overlay) {return (Overlay==0);}
 constexpr bool isOverlayCustom(int Overlay) {return (Overlay>=1000);}
 constexpr int  getCustomOverlay(int Overlay) {return (Overlay-1000);}
 
+LKColor OverlayColor(int Overlay) {
+    return isOverlayCustom(Overlay) ? MapWindow::LKValueColor(getCustomOverlay(Overlay), OverColorRef) : OverColorRef;
+}
+
 
 int GetTargetIndex() {
     if (ActiveTaskPoint == 0 && UseGates()) {
@@ -531,7 +535,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
 
             Surface.SelectObject(LK8OverlayBigFont); // use this font for big values
 
-            color=(redwarning&&!isOverlayCustom(Overlay_RightMid))?AMBERCOLOR:OverColorRef;
+            color=(redwarning&&!isOverlayCustom(Overlay_RightMid))?AMBERCOLOR:OverlayColor(Overlay_RightMid);
             Surface.GetTextSize(BufferValue, &TextSize);
             DrawTextOrBitmap(Surface, BufferValue, rcx-unit_len, yRightMid, WTMODE_OUTLINED, WTALIGN_RIGHT, color, true, TextSize, bmpValue);
             if(Overlay_Title){
@@ -568,7 +572,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
                 Surface.SelectObject(LK8OverlayBigFont);
             }
 
-            color=(redwarning&&!isOverlayCustom(Overlay_RightBottom))?AMBERCOLOR:OverColorRef;
+            color=(redwarning&&!isOverlayCustom(Overlay_RightBottom))?AMBERCOLOR:OverlayColor(Overlay_RightBottom);
             DrawTextOrBitmap(Surface, BufferValue, rcx-unit_len, yRightBtm, WTMODE_OUTLINED, WTALIGN_RIGHT, color, true, TextSize, bmpValue);
             if(Overlay_Title){
               Surface.GetTextSize(BufferValue, &TextSize);
@@ -616,7 +620,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
 
             rcx = rightmargin;
             Surface.GetTextSize(BufferValue, &TextSize);
-            DrawTextOrBitmap(Surface, BufferValue, rcx-unit_len, yRightMid, WTMODE_OUTLINED, WTALIGN_RIGHT, OverColorRef, true, TextSize, bmpValue);
+            DrawTextOrBitmap(Surface, BufferValue, rcx-unit_len, yRightMid, WTMODE_OUTLINED, WTALIGN_RIGHT, OverlayColor(Overlay_RightMid), true, TextSize, bmpValue);
             if(Overlay_Title){
               Surface.GetTextSize(BufferValue, &TextSize);
               int dx = TextSize.cx+unit_len+ NIBLSCALE(2);
@@ -649,7 +653,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
                 LKWriteText(Surface, BufferUnit, rcx-unit_len, yRightBtmUnit, WTMODE_OUTLINED, WTALIGN_LEFT, OverColorRef, true);
             }
             Surface.SelectObject(LK8OverlayBigFont);
-            color=(redwarning&&!isOverlayCustom(Overlay_RightBottom))?AMBERCOLOR:OverColorRef;
+            color=(redwarning&&!isOverlayCustom(Overlay_RightBottom))?AMBERCOLOR:OverlayColor(Overlay_RightBottom);
             Surface.GetTextSize(BufferValue, &TextSize);
             DrawTextOrBitmap(Surface, BufferValue, rcx-unit_len, yRightBtm, WTMODE_OUTLINED, WTALIGN_RIGHT, color, true, TextSize, bmpValue);
             if(Overlay_Title){
@@ -697,7 +701,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
                 LKWriteText(Surface, BufferUnit, right_m , yMcUnit , WTMODE_OUTLINED, WTALIGN_LEFT, OverColorRef, true);                   
             }
             Surface.SelectObject(LK8OverlayBigFont);
-            LKWriteText(Surface, BufferValue, right_m, yMcValue, WTMODE_OUTLINED, WTALIGN_RIGHT, OverColorRef, true);
+            LKWriteText(Surface, BufferValue, right_m, yMcValue, WTMODE_OUTLINED, WTALIGN_RIGHT, OverlayColor(Overlay_RightTop), true);
 
             if(Overlay_Title){
               Surface.SelectObject(LK8OverlayBigFont);
@@ -786,7 +790,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
         // CENTER THE LEFT OVERLAYS
         //
         rcy = yMcValue;
-        LKWriteText(Surface, BufferValue, rcx, rcy+yoffset, WTMODE_OUTLINED, WTALIGN_LEFT, OverColorRef, true);
+        LKWriteText(Surface, BufferValue, rcx, rcy+yoffset, WTMODE_OUTLINED, WTALIGN_LEFT, OverlayColor(Overlay_LeftTop), true);
         Surface.GetTextSize(BufferValue, &TextSize);
         if (!HideUnits) {
             Surface.SelectObject(MapScaleFont);
@@ -827,7 +831,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
         Surface.SelectObject(LK8OverlayBigFont);
         rcy = yrightoffset - SizeBigFont.cy +yoffset;
        
-        LKWriteText(Surface, BufferValue, rcx, rcy, WTMODE_OUTLINED, WTALIGN_LEFT, OverColorRef, true);
+        LKWriteText(Surface, BufferValue, rcx, rcy, WTMODE_OUTLINED, WTALIGN_LEFT, OverlayColor(Overlay_LeftMid), true);
         if (!HideUnits) {
             Surface.GetTextSize(BufferValue, &TextSize);
             Surface.SelectObject(MapScaleFont);
@@ -863,7 +867,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
         }
         Surface.SelectObject(LK8OverlayBigFont);
         rcy=yrightoffset - fixBigInterline+yoffset;
-        LKWriteText(Surface, BufferValue, rcx, rcy, WTMODE_OUTLINED, WTALIGN_LEFT, OverColorRef, true);
+        LKWriteText(Surface, BufferValue, rcx, rcy, WTMODE_OUTLINED, WTALIGN_LEFT, OverlayColor(Overlay_LeftBottom), true);
         if (!HideUnits) {
             Surface.GetTextSize(BufferValue, &TextSize);
             Surface.SelectObject(MapScaleFont);
@@ -915,7 +919,7 @@ void MapWindow::DrawLook8000(LKSurface& Surface, const RECT& rc) {
                 LKFormatValue(LK_WIND, false, BufferValue, BufferUnit, BufferTitle);
         }
         LKWriteText(Surface, BufferValue, leftmargin, yLeftWind,
-            WTMODE_OUTLINED, WTALIGN_LEFT, OverColorRef, true);
+            WTMODE_OUTLINED, WTALIGN_LEFT, OverlayColor(Overlay_LeftDown), true);
         if (!HideUnits) {
             Surface.GetTextSize(BufferValue, &TextSize);
             Surface.SelectObject(MapScaleFont);

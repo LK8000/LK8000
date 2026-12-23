@@ -210,6 +210,7 @@ void LKParseProfileString(const char *sname, const char *svalue) {
   if (settings::read(sname, svalue, szRegistryAutoWind, AutoWindMode_Config)) return;
   if (settings::read(sname, svalue, szRegistryAutoZoom, AutoZoom_Config)) return;
   if (settings::read(sname, svalue, szRegistryAverEffTime, AverEffTime)) return;
+  if (settings::read(sname, svalue, szRegistryThermalTrendTime, ThermalTrendTime)) return;
   if (settings::read(sname, svalue, szRegistryBallastSecsToEmpty, BallastSecsToEmpty)) return;
   if (settings::read(sname, svalue, szRegistryBarOpacity, BarOpacity)) return;
   if (settings::read(sname, svalue, szRegistryBestWarning, BestWarning)) return;
