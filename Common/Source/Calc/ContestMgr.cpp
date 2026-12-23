@@ -61,9 +61,9 @@ const TCHAR *CContestMgr::XCRuleToString(CContestMgr::ContestRule rule) {
     case ContestRule::NONE:
       return _T("OFF");
     case ContestRule::OLC:
-      return _T("Only FAI assistant");
-    case ContestRule::FAI_ASSISTANT:
       return _T("OLC");
+    case ContestRule::FAI_ASSISTANT:
+      return _T("Only FAI assistant");
     case ContestRule::XContest2018:
       return _T("XContest 2018");
     case ContestRule::XContest2019:
