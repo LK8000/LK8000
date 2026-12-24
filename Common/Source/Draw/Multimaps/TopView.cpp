@@ -39,8 +39,6 @@ int MapWindow::SharedTopView(LKSurface& Surface, DiagrammStruct* psDia, double f
   double fOldScale = zoom.Scale();
   const auto hfOld = Surface.SelectObject(LK8PanelUnitFont);
 
-  if (zoom.AutoZoom())
-    zoom.AutoZoom(false);
   double fFact = 1.25;
 #ifdef INIT_CASE
 
@@ -112,8 +110,8 @@ int MapWindow::SharedTopView(LKSurface& Surface, DiagrammStruct* psDia, double f
   MapWindow::ChangeDrawRect(rct);  // set new area for terrain and topology
                                    /*******/
 
-  zoom.RequestedScale(Units::ToDistance(m_Dia.fXMax - m_Dia.fXMin) * fFact / 10.0f);
-  zoom.UpdateMapScale();
+  // scale of this view only: auto zoom stays on for the map
+  zoom.SetViewScale(Units::ToDistance(m_Dia.fXMax - m_Dia.fXMin) * fFact / 10.0f);
 
   POINT Orig = {CalcDistanceCoordinat(0.0, (DiagrammStruct*)&m_Dia), (rct.bottom - rct.top) / 2};
   POINT Orig_Aircraft = {0, 0};
