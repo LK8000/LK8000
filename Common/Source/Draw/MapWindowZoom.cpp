@@ -331,6 +331,14 @@ void MapWindow::Zoom::UpdateMapScale() {
   }
 }
 
+void MapWindow::Zoom::SetViewScale(double value) {
+  const std::lock_guard Lock(_zoomMutex);
+  *_requestedScale = value;
+  if (_scale != *_requestedScale) {
+    ModifyMapScale();
+  }
+}
+
 /**
  * @brief Recalculates zoom parameters
  */
