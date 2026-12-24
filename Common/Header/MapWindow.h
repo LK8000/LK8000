@@ -317,6 +317,9 @@ class MapWindow {
     double RequestedScale() const;
     void RequestedScale(double value);
 
+    /** use this scale now, without target, approach or auto zoom */
+    void SetViewScale(double value);
+
     void ModifyMapScale();
 
     void SwitchMode_Locked();  // Internal version called with lock held
