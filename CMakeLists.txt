@@ -573,6 +573,7 @@ add_library( LK8000 SHARED
     Common/Source/Calc/Task/TaskAltitudeRequired.cpp
     Common/Source/Calc/Task/TaskSpeed.cpp
     Common/Source/Calc/Task/TaskStatistic.cpp
+    Common/Source/Calc/Task/TaskFinish.cpp
     Common/Source/Calc/Task/TaskUtils.cpp
     Common/Source/Calc/Task/TimeGates.cpp
 
