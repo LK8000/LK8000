@@ -71,7 +71,9 @@ void PGTaskOptimizer::AddTaskPt(int tp_index, const task::sector_data& data) {
 }
 
 void PGTaskOptimizer::AddTaskPt(int tp_index, const task::circle_data& data) {
-  m_Task.emplace_back(Make<PGCircleTaskPt>(data.center, data.radius));
+  auto pTskPt = Make<PGCircleTaskPt>(data.center, data.radius);
+  pTskPt->m_Exit = (tp_index == 0); // only the start is flown outwards
+  m_Task.emplace_back(std::move(pTskPt));
 }
 
 void PGTaskOptimizer::AddTaskPt(int tp_index, const task::dae_data& data) {
