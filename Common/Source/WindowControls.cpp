@@ -1100,7 +1100,7 @@ int DataFieldFloat::SetFromCombo(int iDataFieldIndex, TCHAR *sValue) {
 bool DataFieldFloat::CreateKeyboard(void){
 	TCHAR szText[20];
 	lk::strcpy(szText, GetAsString());
-	dlgNumEntryShowModal(szText,20);
+	dlgNumEntryShowModal(szText,mInputSize);
 
 	SetAsFloat(floor((StrToDouble(szText, nullptr)/mStep)+0.5)*mStep);
 

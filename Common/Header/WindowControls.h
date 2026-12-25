@@ -9,6 +9,7 @@
 #if !defined(__WINDOWSCONTROL_H)
 #define __WINDOWSCONTROL_H
 
+#include <algorithm>
 #include "Screen/LKWindowSurface.h"
 #include "Screen/BrushReference.h"
 #include "Screen/PenReference.h"
@@ -508,6 +509,7 @@ class DataFieldFloat:public DataField{
   protected:
     double mValue;
     TCHAR mOutBuf[OUTBUFFERSIZE+1];
+    int mInputSize = 20; // for the keyboard, with the terminating null
 
 
     double SpeedUp(bool keyup);
@@ -552,6 +554,8 @@ class DataFieldFloat:public DataField{
   double SetAsFloat(double Value) override;
   const TCHAR *SetAsString(const TCHAR *Value) override;
 
+  /** no more than this number of characters can be typed with the keyboard */
+  void SetInputLength(int Value) { mInputSize = std::clamp(Value + 1, 2, 20); }
 };
 
 class DataFieldTime : public DataFieldFloat {
