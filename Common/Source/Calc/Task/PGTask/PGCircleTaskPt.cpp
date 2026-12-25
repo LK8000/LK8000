@@ -114,10 +114,10 @@ bool PGCircleTaskPt::CrossPoint(const ProjPt& prev, const ProjPt& next, ProjPt& 
         LKASSERT(a);
         bCrossPoint = true;
         // Two point, 
-        if (PrevOutside || (!PrevOutside && NextOutside)) {
-            k = (-b + sqrt(bb4ac)) / (2 * a); // output : prev outside && Exit TP || prev inside && next outside
+        if (!PrevOutside || m_Exit) {
+            k = (-b + sqrt(bb4ac)) / (2 * a); // output : prev inside, or start cylinder
         } else {
-            k = (-b - sqrt(bb4ac)) / (2 * a); // input : prev outside && Enter TP 
+            k = (-b - sqrt(bb4ac)) / (2 * a); // input : prev outside, first border of the cylinder
         }
     }
 
@@ -133,3 +133,31 @@ bool PGCircleTaskPt::CrossPoint(const ProjPt& prev, const ProjPt& next, ProjPt& 
     // no point
     return false;
 }
+
+#ifndef DOCTEST_CONFIG_DISABLE
+#include <doctest/doctest.h>
+
+TEST_CASE("Optimised point of a cylinder crossed by the route") {
+    auto optimize = [](const ProjPt& prev, const ProjPt& next) {
+        PGCircleTaskPt cylinder(ProjPt(10000., 10000.), 400.);
+        cylinder.Optimize(prev, next);
+        return cylinder.getOptimized();
+    };
+
+    SUBCASE("from outside : where the route enters") {
+        const ProjPt p = optimize({9000., 10000.}, {20000., 10000.});
+        CHECK(p.x == doctest::Approx(9600.));
+        CHECK(p.y == doctest::Approx(10000.));
+    }
+    SUBCASE("from inside : where the route leaves") {
+        const ProjPt p = optimize({9900., 10000.}, {20000., 10000.});
+        CHECK(p.x == doctest::Approx(10400.));
+        CHECK(p.y == doctest::Approx(10000.));
+    }
+    SUBCASE("no jump when the route starts to cross the cylinder") {
+        const ProjPt before = optimize({9000., 9599.}, {11000., 9599.}); // passes 1 m outside
+        const ProjPt after = optimize({9000., 9601.}, {11000., 9601.});  // passes 1 m inside
+        CHECK(Distance(before, after) < 50.);
+    }
+}
+#endif

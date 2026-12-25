@@ -26,6 +26,10 @@ protected:
     bool CrossPoint(const ProjPt& prev, const ProjPt& next, ProjPt& optimized);
 
     double m_Radius = 0;
+
+    // The route from outside crosses the cylinder : true for the point where it
+    // leaves the cylinder (start), false for the point where it enters.
+    bool m_Exit = false;
 };
 
 #endif	/* PGCIRCLETASKPT_H */
