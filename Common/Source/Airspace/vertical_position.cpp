@@ -59,9 +59,9 @@ bool vertical_position::below(double alt_msl, double height_agl) const {
 
 bool vertical_position::above(double alt_msl, double height_agl) const {
   if (agl()) {
-    return height_agl > _agl;
+    return height_agl >= _agl;
   }
-  return alt_msl > _msl;
+  return alt_msl >= _msl;
 }
 
 void vertical_position::qnh_update() {

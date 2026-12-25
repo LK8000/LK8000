@@ -171,10 +171,19 @@ inline bool CheckInsideLongitude(const double &longitude, const double &lon_min,
     }
 }
 
+namespace {
+
+// extension makes the range larger: from (floor - extension) to (ceiling + extension)
+bool IsAltitudeBetween(const vertical_bound& floor, const vertical_bound& ceiling, int alt, int agl, int extension) {
+  return ceiling.below(alt - extension, agl - extension) && floor.above(alt + extension, agl + extension);
+}
+
+} // namespace
+
 // returns true if the given altitude inside this airspace + alt extension
 //  (below the ceiling and above the floor)
 bool CAirspaceBase::IsAltitudeInside(int alt, int agl, int extension) const {
-  return _ceiling.below(alt + extension, agl + extension) && _floor.above(alt - extension, agl - extension);
+  return IsAltitudeBetween(_floor, _ceiling, alt, agl, extension);
 }
 
 // Step1:
@@ -3038,3 +3047,28 @@ LKAirspace_Nearest_Item& LKAirspace_Nearest_Item::operator=(const CAirspacePtr& 
     }
     return *this; 
 }
+
+#ifndef DOCTEST_CONFIG_DISABLE
+#include <doctest/doctest.h>
+
+TEST_CASE("Airspace: altitude margin makes the airspace larger") {
+  const vertical_bound floor({vertical_ref::MSL, 1500, unMeter}, {});
+  const vertical_bound ceiling({vertical_ref::MSL, 3000, unMeter}, {});
+  const auto inside = [&](int alt, int extension) {
+    return IsAltitudeBetween(floor, ceiling, alt, alt, extension);
+  };
+  CHECK_FALSE(inside(1420, 0));
+  CHECK(inside(1420, 100));        // 80 m below the floor
+  CHECK_FALSE(inside(1380, 100));  // 120 m below
+  CHECK(inside(3080, 100));        // 80 m above the ceiling
+  CHECK_FALSE(inside(3120, 100));
+  CHECK(inside(1550, 0));
+  CHECK(inside(1550, 100));        // inside stays inside
+
+  // floor on the ground
+  const vertical_bound ground({vertical_ref::AGL, 0, unMeter}, {});
+  CHECK(IsAltitudeBetween(ground, floor, 300, 0, 0));
+  CHECK(IsAltitudeBetween(ground, floor, 300, 0, 100));
+}
+
+#endif  // DOCTEST_CONFIG_DISABLE
