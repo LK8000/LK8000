@@ -222,25 +222,21 @@ protected:
 
 	// return false every second
 	// return true if stop is signaled
+	//
+	// The end of the second is a fixed moment: the wait can wake up a little too early,
+	// and must then only wait for the rest, not start again.
 	bool WaitForStop() {
 		std::unique_lock lock(mutexRun);
-		while (!stop && Timer.Elapsed() < 1000) {
-		    unsigned elapsed = Timer.ElapsedUpdate();
-		    auto timeout = std::chrono::milliseconds((elapsed >= 1000U) ? 0U : (1000U - elapsed));
-			condClose.wait_for(lock, timeout);
-		}
-		Timer.Update();
-		return stop;
+		return condClose.wait_for(lock, std::chrono::seconds(1), [&]() {
+			return stop;
+		});
 	}
 
 	void Run() override {
-		Timer.Update();
 		while(!WaitForStop()) {
 			DoSonar();
 		}
 	}
-
-	PeriodClock Timer;
 
 	bool stop = false;
 	Mutex mutexRun;
