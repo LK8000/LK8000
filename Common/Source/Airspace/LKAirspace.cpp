@@ -340,6 +340,19 @@ void CAirspace::CalculateWarning(NMEA_INFO *Basic, DERIVED_INFO *Calculated) {
     _pos_inside_last = _pos_inside_now;
 }
 
+namespace {
+
+/**
+ * Horizontally close to a non-fly zone : the border is ahead, or we are already
+ * above or below the zone. There the nearest border can be in any direction and
+ * says nothing about getting closer.
+ */
+bool IsHorizontallyNear(int hdistance, int margin, int bearing_diff) {
+    return (hdistance <= 0) || ((hdistance < margin) && (bearing_diff <= 90));
+}
+
+} // namespace
+
 // Step3: second pass on all airspace instances
 // returns true if a warning message has to be printed
 
@@ -489,7 +502,7 @@ bool CAirspace::FinishWarning() {
                 // Far away horizontally _or_ vertically
                 _warninglevel = awNone;
             }
-            if ((_hdistance < _hdistancemargin) && (abs_beardiff <= 90)) {
+            if (IsHorizontallyNear(_hdistance, _hdistancemargin, abs_beardiff)) {
                 if (IsAltitudeInside(_lastknownalt, _lastknownagl, (AirspaceWarningVerticalMargin / 10))) {
                     // Near to inside and moving closer, modify warnevent to inform user
                     _warninglevel = awYellow;
@@ -3094,6 +3107,15 @@ TEST_CASE("Airspace: vertical distance to the nearest limit") {
   // floor on the ground (200 m), ceiling 500 m
   CHECK_EQ(NearestVerticalDistance(560. - 200., 560. - 500., true), 60);
   CHECK_EQ(NearestVerticalDistance(230. - 200., 230. - 500., true), -270);
+}
+
+TEST_CASE("Airspace: horizontally near a non-fly zone") {
+  CHECK(IsHorizontallyNear(400, 600, 30));        // border ahead
+  CHECK_FALSE(IsHorizontallyNear(400, 600, 150)); // border behind, flying away
+  CHECK_FALSE(IsHorizontallyNear(700, 600, 30));  // too far
+  CHECK(IsHorizontallyNear(-2000, 600, 30));      // above or below the zone
+  CHECK(IsHorizontallyNear(-2000, 600, 150));     // same, nearest border behind
+  CHECK(IsHorizontallyNear(0, 0, 150));           // same, no speed
 }
 
 #endif  // DOCTEST_CONFIG_DISABLE
