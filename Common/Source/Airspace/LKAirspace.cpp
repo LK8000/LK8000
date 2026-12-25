@@ -614,6 +614,22 @@ bool CAirspaceBase::IsSame(CAirspaceBase &as2) const {
     return ret;
 }
 
+namespace {
+
+/**
+ * Signed vertical distance to the nearest limit that can be reached :
+ *  negative = the limit is above, positive = the limit is below.
+ * A floor on the ground can't be reached from below, only the ceiling counts then.
+ */
+double NearestVerticalDistance(double above_base, double above_top, bool base_on_ground) {
+    if ((-above_base > above_top) && !base_on_ground) {
+        return above_base;
+    }
+    return above_top;
+}
+
+} // namespace
+
 // Calculates nearest horizontal, vertical and 3d distance to airspace based on last known position
 // Returns true if inside, false if outside
 
@@ -641,10 +657,7 @@ bool CAirspace::CalculateDistance(int *hDistance, int *Bearing, int *vDistance, 
 
     _bearing = (int) fbearing;
     _hdistance = (int) distance;
-    if ((-vDistanceBase > vDistanceTop) && _floor.agl())
-        _vdistance = vDistanceBase;
-    else
-        _vdistance = vDistanceTop;
+    _vdistance = NearestVerticalDistance(vDistanceBase, vDistanceTop, _floor.sfc());
 
     // 3d distance calculation
     if (_hdistance > 0) {
@@ -3069,6 +3082,18 @@ TEST_CASE("Airspace: altitude margin makes the airspace larger") {
   const vertical_bound ground({vertical_ref::AGL, 0, unMeter}, {});
   CHECK(IsAltitudeBetween(ground, floor, 300, 0, 0));
   CHECK(IsAltitudeBetween(ground, floor, 300, 0, 100));
+}
+
+TEST_CASE("Airspace: vertical distance to the nearest limit") {
+  // floor 1500 m, ceiling 3000 m
+  CHECK_EQ(NearestVerticalDistance(1420. - 1500., 1420. - 3000., false), -80);  // below it : floor
+  CHECK_EQ(NearestVerticalDistance(1600. - 1500., 1600. - 3000., false), 100);  // inside, near the floor
+  CHECK_EQ(NearestVerticalDistance(2900. - 1500., 2900. - 3000., false), -100); // inside, near the ceiling
+  CHECK_EQ(NearestVerticalDistance(3050. - 1500., 3050. - 3000., false), 50);   // above it : ceiling
+
+  // floor on the ground (200 m), ceiling 500 m
+  CHECK_EQ(NearestVerticalDistance(560. - 200., 560. - 500., true), 60);
+  CHECK_EQ(NearestVerticalDistance(230. - 200., 230. - 500., true), -270);
 }
 
 #endif  // DOCTEST_CONFIG_DISABLE
