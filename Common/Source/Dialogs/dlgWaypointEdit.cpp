@@ -12,6 +12,7 @@
 #include "Dialogs.h"
 #include "dlgTools.h"
 #include "WindowControls.h"
+#include <cmath>
 #include <iterator>
 #include <functional>
 #include "resource.h"
@@ -20,6 +21,48 @@
 #include "Library/Utm.h"
 
 using namespace std::placeholders;
+
+namespace {
+
+/** degrees and the five digits after the decimal point, as shown in the DD.ddddd fields */
+struct decimal_degrees_t {
+  int degrees;
+  int decimals;
+};
+
+constexpr int DECIMALS_COUNT = 5;
+constexpr int DECIMALS_UNIT = 100000;
+
+decimal_degrees_t SplitDecimalDegrees(double value) {
+  const long total = std::lround(std::fabs(value) * DECIMALS_UNIT);
+  return {static_cast<int>(total / DECIMALS_UNIT), static_cast<int>(total % DECIMALS_UNIT)};
+}
+
+double JoinDecimalDegrees(const decimal_degrees_t& value) {
+  return value.degrees + value.decimals / static_cast<double>(DECIMALS_UNIT);
+}
+
+// from the coordinate itself: degrees, minutes and seconds are rounded to whole seconds
+void SetDecimalDegrees(WndForm* wf, const TCHAR* degrees_name, const TCHAR* decimals_name, double value) {
+  const decimal_degrees_t split = SplitDecimalDegrees(value);
+
+  auto wp = wf->FindByName<WndProperty>(degrees_name);
+  if (wp) {
+    wp->GetDataField()->SetAsFloat(split.degrees);
+    wp->RefreshDisplay();
+  }
+  wp = wf->FindByName<WndProperty>(decimals_name);
+  if (wp) {
+    auto field = dynamic_cast<DataFieldFloat*>(wp->GetDataField());
+    if (field) {
+      field->SetInputLength(DECIMALS_COUNT);
+    }
+    wp->GetDataField()->SetAsFloat(split.decimals);
+    wp->RefreshDisplay();
+  }
+}
+
+}  // namespace
 
 static WAYPOINT *global_wpt=NULL;
 
@@ -114,7 +157,7 @@ static void SetUnits(WndForm* wf) {
       wp->SetVisible(false);
     }
     break;
-  case cfDDdddd: // ("DD.dddd");
+  case cfDDdddd: // ("DD.ddddd");
     wp = wf->FindByName<WndProperty>(TEXT("prpLongitudeM"));
     if (wp) {
       wp->SetVisible(false);
@@ -265,12 +308,8 @@ static void SetValues(WndForm* wf) {
 		  wp->RefreshDisplay();
 		}
 		break;
-	  case cfDDdddd: // ("DD.dddd");
-		wp = wf->FindByName<WndProperty>(TEXT("prpLongitudeDDDD"));
-		if (wp) {
-		  wp->GetDataField()->SetAsFloat(10000.0*(mm+ss/60.0)/60.0);
-		  wp->RefreshDisplay();
-		}
+	  case cfDDdddd: // ("DD.ddddd");
+		SetDecimalDegrees(wf, TEXT("prpLongitudeD"), TEXT("prpLongitudeDDDD"), global_wpt->Longitude);
 		break;
 	  case cfUTM:
 		  break;
@@ -319,12 +358,8 @@ static void SetValues(WndForm* wf) {
 		  wp->RefreshDisplay();
 		}
 		break;
-	  case cfDDdddd: // ("DD.dddd");
-		wp = wf->FindByName<WndProperty>(TEXT("prpLatitudeDDDD"));
-		if (wp) {
-		  wp->GetDataField()->SetAsFloat(10000.0*(mm+ss/60.0)/60.0);
-		  wp->RefreshDisplay();
-		}
+	  case cfDDdddd: // ("DD.ddddd");
+		SetDecimalDegrees(wf, TEXT("prpLatitudeD"), TEXT("prpLatitudeDDDD"), global_wpt->Latitude);
 		break;
 	  case cfUTM:
 		break;
@@ -427,14 +462,11 @@ static void GetValues(WndForm* wf) {
 		}
 		num = dd+(mm+ss/1000.0)/60.0;
 		break;
-	  case cfDDdddd: // ("DD.dddd");
+	  case cfDDdddd: // ("DD.ddddd");
 		wp = wf->FindByName<WndProperty>(TEXT("prpLongitudeDDDD"));
 		if (wp) {
-		  mm = wp->GetDataField()->GetAsInteger();
-		  while((mm) >= 10000)
-		    mm /=10;
+		  num = JoinDecimalDegrees({dd, wp->GetDataField()->GetAsInteger()});
 		}
-		num = dd+mm/10000;
 		break;
 	  case cfUTM:
 		break;
@@ -478,14 +510,11 @@ static void GetValues(WndForm* wf) {
 		}
 		num = dd+(mm+ss/1000.0)/60.0;
 		break;
-	  case cfDDdddd: // ("DD.dddd");
+	  case cfDDdddd: // ("DD.ddddd");
 		wp = wf->FindByName<WndProperty>(TEXT("prpLatitudeDDDD"));
 		if (wp) {
-		  mm = wp->GetDataField()->GetAsInteger();
-		  while((mm) >= 10000)
-		    mm /=10;
+		  num = JoinDecimalDegrees({dd, wp->GetDataField()->GetAsInteger()});
 		}
-		num = dd+mm/10000;
 		break;
 	  case cfUTM:
 		break;
@@ -603,3 +632,19 @@ void dlgWaypointEditShowModal(WAYPOINT *wpt) {
     delete wf;
   }
 }
+
+#ifndef DOCTEST_CONFIG_DISABLE
+#include <doctest/doctest.h>
+
+TEST_CASE("Waypoint edit: decimal degrees") {
+  CHECK_EQ(JoinDecimalDegrees({46, 4630}), doctest::Approx(46.04630).epsilon(1e-9));  // typed 04630
+  CHECK_EQ(JoinDecimalDegrees({46, 46300}), doctest::Approx(46.463).epsilon(1e-9));
+
+  CHECK_EQ(SplitDecimalDegrees(46.0463).degrees, 46);
+  CHECK_EQ(SplitDecimalDegrees(46.0463).decimals, 4630);
+  CHECK_EQ(SplitDecimalDegrees(-13.99999).decimals, 99999);
+  CHECK_EQ(SplitDecimalDegrees(45.999999).degrees, 46);  // rounded up, no carry lost
+  CHECK_EQ(SplitDecimalDegrees(45.999999).decimals, 0);
+}
+
+#endif  // DOCTEST_CONFIG_DISABLE
