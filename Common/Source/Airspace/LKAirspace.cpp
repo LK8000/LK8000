@@ -171,10 +171,19 @@ inline bool CheckInsideLongitude(const double &longitude, const double &lon_min,
     }
 }
 
+namespace {
+
+// extension makes the range larger: from (floor - extension) to (ceiling + extension)
+bool IsAltitudeBetween(const vertical_bound& floor, const vertical_bound& ceiling, int alt, int agl, int extension) {
+  return ceiling.below(alt - extension, agl - extension) && floor.above(alt + extension, agl + extension);
+}
+
+} // namespace
+
 // returns true if the given altitude inside this airspace + alt extension
 //  (below the ceiling and above the floor)
 bool CAirspaceBase::IsAltitudeInside(int alt, int agl, int extension) const {
-  return _ceiling.below(alt + extension, agl + extension) && _floor.above(alt - extension, agl - extension);
+  return IsAltitudeBetween(_floor, _ceiling, alt, agl, extension);
 }
 
 // Step1:
@@ -331,6 +340,19 @@ void CAirspace::CalculateWarning(NMEA_INFO *Basic, DERIVED_INFO *Calculated) {
     _pos_inside_last = _pos_inside_now;
 }
 
+namespace {
+
+/**
+ * Horizontally close to a non-fly zone : the border is ahead, or we are already
+ * above or below the zone. There the nearest border can be in any direction and
+ * says nothing about getting closer.
+ */
+bool IsHorizontallyNear(int hdistance, int margin, int bearing_diff) {
+    return (hdistance <= 0) || ((hdistance < margin) && (bearing_diff <= 90));
+}
+
+} // namespace
+
 // Step3: second pass on all airspace instances
 // returns true if a warning message has to be printed
 
@@ -480,7 +502,7 @@ bool CAirspace::FinishWarning() {
                 // Far away horizontally _or_ vertically
                 _warninglevel = awNone;
             }
-            if ((_hdistance < _hdistancemargin) && (abs_beardiff <= 90)) {
+            if (IsHorizontallyNear(_hdistance, _hdistancemargin, abs_beardiff)) {
                 if (IsAltitudeInside(_lastknownalt, _lastknownagl, (AirspaceWarningVerticalMargin / 10))) {
                     // Near to inside and moving closer, modify warnevent to inform user
                     _warninglevel = awYellow;
@@ -605,6 +627,22 @@ bool CAirspaceBase::IsSame(CAirspaceBase &as2) const {
     return ret;
 }
 
+namespace {
+
+/**
+ * Signed vertical distance to the nearest limit that can be reached :
+ *  negative = the limit is above, positive = the limit is below.
+ * A floor on the ground can't be reached from below, only the ceiling counts then.
+ */
+double NearestVerticalDistance(double above_base, double above_top, bool base_on_ground) {
+    if ((-above_base > above_top) && !base_on_ground) {
+        return above_base;
+    }
+    return above_top;
+}
+
+} // namespace
+
 // Calculates nearest horizontal, vertical and 3d distance to airspace based on last known position
 // Returns true if inside, false if outside
 
@@ -632,10 +670,7 @@ bool CAirspace::CalculateDistance(int *hDistance, int *Bearing, int *vDistance, 
 
     _bearing = (int) fbearing;
     _hdistance = (int) distance;
-    if ((-vDistanceBase > vDistanceTop) && _floor.agl())
-        _vdistance = vDistanceBase;
-    else
-        _vdistance = vDistanceTop;
+    _vdistance = NearestVerticalDistance(vDistanceBase, vDistanceTop, _floor.sfc());
 
     // 3d distance calculation
     if (_hdistance > 0) {
@@ -3038,3 +3073,49 @@ LKAirspace_Nearest_Item& LKAirspace_Nearest_Item::operator=(const CAirspacePtr& 
     }
     return *this; 
 }
+
+#ifndef DOCTEST_CONFIG_DISABLE
+#include <doctest/doctest.h>
+
+TEST_CASE("Airspace: altitude margin makes the airspace larger") {
+  const vertical_bound floor({vertical_ref::MSL, 1500, unMeter}, {});
+  const vertical_bound ceiling({vertical_ref::MSL, 3000, unMeter}, {});
+  const auto inside = [&](int alt, int extension) {
+    return IsAltitudeBetween(floor, ceiling, alt, alt, extension);
+  };
+  CHECK_FALSE(inside(1420, 0));
+  CHECK(inside(1420, 100));        // 80 m below the floor
+  CHECK_FALSE(inside(1380, 100));  // 120 m below
+  CHECK(inside(3080, 100));        // 80 m above the ceiling
+  CHECK_FALSE(inside(3120, 100));
+  CHECK(inside(1550, 0));
+  CHECK(inside(1550, 100));        // inside stays inside
+
+  // floor on the ground
+  const vertical_bound ground({vertical_ref::AGL, 0, unMeter}, {});
+  CHECK(IsAltitudeBetween(ground, floor, 300, 0, 0));
+  CHECK(IsAltitudeBetween(ground, floor, 300, 0, 100));
+}
+
+TEST_CASE("Airspace: vertical distance to the nearest limit") {
+  // floor 1500 m, ceiling 3000 m
+  CHECK_EQ(NearestVerticalDistance(1420. - 1500., 1420. - 3000., false), -80);  // below it : floor
+  CHECK_EQ(NearestVerticalDistance(1600. - 1500., 1600. - 3000., false), 100);  // inside, near the floor
+  CHECK_EQ(NearestVerticalDistance(2900. - 1500., 2900. - 3000., false), -100); // inside, near the ceiling
+  CHECK_EQ(NearestVerticalDistance(3050. - 1500., 3050. - 3000., false), 50);   // above it : ceiling
+
+  // floor on the ground (200 m), ceiling 500 m
+  CHECK_EQ(NearestVerticalDistance(560. - 200., 560. - 500., true), 60);
+  CHECK_EQ(NearestVerticalDistance(230. - 200., 230. - 500., true), -270);
+}
+
+TEST_CASE("Airspace: horizontally near a non-fly zone") {
+  CHECK(IsHorizontallyNear(400, 600, 30));        // border ahead
+  CHECK_FALSE(IsHorizontallyNear(400, 600, 150)); // border behind, flying away
+  CHECK_FALSE(IsHorizontallyNear(700, 600, 30));  // too far
+  CHECK(IsHorizontallyNear(-2000, 600, 30));      // above or below the zone
+  CHECK(IsHorizontallyNear(-2000, 600, 150));     // same, nearest border behind
+  CHECK(IsHorizontallyNear(0, 0, 150));           // same, no speed
+}
+
+#endif  // DOCTEST_CONFIG_DISABLE
