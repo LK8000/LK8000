@@ -7,6 +7,7 @@
 */
 
 #include "externs.h"
+#include "Calc/Task/TaskFinish.h"
 #include "Logger.h"
 
 // Swaps waypoint at current index with next one.
@@ -25,7 +26,16 @@ void SwapWaypoint(int index) {
 
   TaskModified = true;
   TargetModified = true;
+
+  // start point has no own zone, nothing to exchange with finish
+  const bool swap_finish = (index > 0) && !ValidTaskPoint(index + 2);
+  if (swap_finish) {
+    task::release_finish(index + 1);
+  }
   std::swap(Task[index], Task[index + 1]);
+  if (swap_finish) {
+    task::adopt_finish(index + 1);
+  }
 
   RefreshTask();
 }

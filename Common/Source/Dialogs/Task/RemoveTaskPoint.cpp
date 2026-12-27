@@ -7,6 +7,7 @@
 */
 
 #include "externs.h"
+#include "Calc/Task/TaskFinish.h"
 #include "Logger.h"
 
 extern void ResetTaskWaypoint(int j);
@@ -36,12 +37,18 @@ void RemoveTaskPoint(int index) {
     return; // There's no WP at this location
   }
 
+  const bool was_finish = !ValidTaskPoint(index + 1);
+
   // Shuffle all later taskpoints to the left to
   // fill the gap
   for (i=index; i<MAXTASKPOINTS-1; ++i) {
     Task[i] = Task[i+1];
   }
   ResetTaskWaypoint(MAXTASKPOINTS-1);
+
+  if (was_finish) {
+    task::adopt_finish(index - 1);
+  }
 
   RefreshTask();
   UnlockTaskData();
