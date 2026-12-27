@@ -29,9 +29,17 @@ Copyright_License {
 
 #ifdef USE_GLSL
 #include "Shaders.hpp"
-#endif
+#else
+// Define default attribute indices when GLSL is not used
+// This is a tricks to template instantiation errors when GLSL is not used
+namespace OpenGL {
+  namespace Attribute {
+    constexpr GLuint POSITION = 0;
+  }
+}
+#endif // USE_GLSL
 
-template<GLuint index = OpenGL::Attribute::POSITION>
+template <GLuint index = OpenGL::Attribute::POSITION>
 struct ScopeVertexPointer {
 #ifdef USE_GLSL
   ScopeVertexPointer() {
