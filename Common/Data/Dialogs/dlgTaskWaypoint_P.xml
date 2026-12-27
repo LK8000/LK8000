@@ -14,7 +14,7 @@
         <DataField name="" DataType="enum"/>
       </WndProperty>
       <WndProperty Name="prpTaskStartRadius" Caption="_@M650_" X="2" Y="-1" Width="236" Height="22" CaptionWidth="120" Font="2" Help="_@H501_" Keyboard="1">
-        <DataField name="" DataType="double" DisplayFormat="%.2f %s" EditFormat="%.2f" Min="0" Max="1000" Step="0.01"/>
+        <DataField name="" DataType="double" DisplayFormat="%.3f %s" EditFormat="%.3f" Min="0" Max="1000" Step="0.01" ExactInput="1"/>
       </WndProperty>
       <WndProperty Name="prpEnableMultipleStartPoints" Caption="_@M86_" X="2" Y="-1"  Width="236" Height="22" CaptionWidth="120" Font="2" ReadOnly="0" Help="_@H502_">
         <DataField name="" DataType="boolean" ReadOnly="0" OnDataAccess="OnTaskType"/>
@@ -36,7 +36,7 @@
         <DataField name="" DataType="enum" />
       </WndProperty>
       <WndProperty Name="prpTaskSectorRadius" Caption="_@M587_" X="2" Y="-1" Width="236" Height="22" CaptionWidth="120" Font="2" Help="_@H506_" Keyboard="1">
-        <DataField name="" DataType="double" DisplayFormat="%.2f %s" EditFormat="%.2f" Min="0" Max="500" Step="0.01"/>
+        <DataField name="" DataType="double" DisplayFormat="%.3f %s" EditFormat="%.3f" Min="0" Max="500" Step="0.01" ExactInput="1"/>
       </WndProperty>	 
     </WndFrame>
     <WndFrame Name="frmAATTurnpoint" X="0" Y="85" Width="240" Height="185" Font="2">
@@ -45,12 +45,12 @@
       </WndProperty>
       <WndFrame Name="frmCircle" X="0" Y="23" Width="240" Height="198">
         <WndProperty Name="prpAATCircleRadius" Caption="_@M171_" X="2" Y="2" Width="236" Height="22" CaptionWidth="120" Font="2" Help="_@H509_" Keyboard="1">
-          <DataField name="" DataType="double" DisplayFormat="%.2f %s" EditFormat="%.2f" Min="0" Max="500" Step="0.01"/>
+          <DataField name="" DataType="double" DisplayFormat="%.3f %s" EditFormat="%.3f" Min="0" Max="500" Step="0.01" ExactInput="1"/>
         </WndProperty>
       </WndFrame>
       <WndFrame Name="frmSector" X="0" Y="23" Width="240" Height="198">
         <WndProperty Name="prpAATSectorRadius" Caption="_@M587_" X="2" Y="2" Width="236" Height="22" CaptionWidth="120" Font="2" Help="_@H510_" Keyboard="1">
-          <DataField name="" DataType="double" DisplayFormat="%.2f %s" EditFormat="%.2f" Min="0" Max="500" Step="0.01"/>
+          <DataField name="" DataType="double" DisplayFormat="%.3f %s" EditFormat="%.3f" Min="0" Max="500" Step="0.01" ExactInput="1"/>
         </WndProperty>
         <WndProperty Name="prpAATStartRadial" Caption="_@M648_" X="2" Y="-1" Width="236" Height="22" CaptionWidth="120" Font="2" Help="_@H511_" Keyboard="1">
           <DataField name="" DataType="double" DisplayFormat="%.0f°" EditFormat="%.0f" Min="0" Max="360" Step="1"/>
@@ -65,7 +65,7 @@
         <DataField name="" DataType="enum" />
       </WndProperty>
       <WndProperty Name="prpTaskFinishRadius" Caption="_@M296_" X="2" Y="-1" Width="236" Height="22" CaptionWidth="120" Font="2" Help="_@H514_" Keyboard="1">
-        <DataField name="" DataType="double" DisplayFormat="%.2f %s" EditFormat="%.2f" Min="0" Max="500" Step="0.01"/>
+        <DataField name="" DataType="double" DisplayFormat="%.3f %s" EditFormat="%.3f" Min="0" Max="500" Step="0.01" ExactInput="1"/>
       </WndProperty>
     </WndFrame>
 

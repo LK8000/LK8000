@@ -37,6 +37,8 @@ void dlgStartTaskShowModal(bool *validStart, double Time, double Speed, double A
 void dlgAnalysisShowModal(int inpage);
 void dlgStatusShowModal(int page);
 void dlgTaskWaypointShowModal(int itemindex, int type, bool addonly=false, bool Moveallowed=false);
+/** @return true if finish type or radius was changed since the dialog was opened, even if put back */
+bool dlgTaskWaypointFinishEdited();
 void dlgTaskOverviewShowModal(int Idx=-1);
 void dlgWayPointDetailsShowModal(int page);
 short dlgWayQuickShowModal(void);
@@ -52,7 +54,8 @@ struct key_filter_interface {
 };
 
 void dlgTextEntryShowModal(TCHAR *text, int width, key_filter_interface* filter = nullptr);
-void dlgNumEntryShowModal(TCHAR *text, int width);
+/** @return true if user typed something, even if the text is the same as before */
+bool dlgNumEntryShowModal(TCHAR *text, int width);
 
 void dlgTeamCodeShowModal(void);
 void dlgStartPointShowModal(void);

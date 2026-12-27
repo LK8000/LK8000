@@ -503,6 +503,7 @@ class DataFieldFloat:public DataField{
     PeriodClock mTmLastStep;
     int mSpeedup;
     int mFine;
+    bool mExactInput = false;
 
 
   protected:
@@ -546,6 +547,11 @@ class DataFieldFloat:public DataField{
   double SetMin(double Value) override;
   double SetMax(double Value) override;
   double SetStep(double Value) override;
+
+  /**
+   * true : value typed with the keyboard is kept as typed, not rounded to Step.
+   */
+  void SetExactInput(bool Value) { mExactInput = Value; }
 
   bool SetAsBoolean(bool Value) override;
   int SetAsInteger(int Value) override;
