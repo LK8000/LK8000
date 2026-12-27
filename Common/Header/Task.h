@@ -5,6 +5,8 @@
 #include "tchar.h"
 #include <memory>
 #include <istream>
+#include "types.h"
+#include "Defines.h"
 
 struct GeoPoint;
 struct WAYPOINT;

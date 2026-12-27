@@ -7,12 +7,15 @@
  */
 
 #include "TaskFinish.h"
+#include "Task.h"
+#include "externs.h"
 
 namespace {
 
 // first point is the start, it never uses finish settings.
-bool is_race_point(int tp_index) {
-  return gTaskType == task_type_t::GP && tp_index > 0 && tp_index < MAXTASKPOINTS;
+bool is_aat_type_point(int tp_index) {
+  return (gTaskType == task_type_t::GP || gTaskType == task_type_t::AAT) &&
+         tp_index > 0 && tp_index < MAXTASKPOINTS;
 }
 
 } // namespace
@@ -43,13 +46,13 @@ sector_param task::turnpoint_to_finish(const TASK_POINT& tp) {
 }
 
 void task::release_finish(int tp_index) {
-  if (is_race_point(tp_index)) {
+  if (is_aat_type_point(tp_index)) {
     finish_to_turnpoint(Task[tp_index], { FinishLine, FinishRadius });
   }
 }
 
 void task::adopt_finish(int tp_index) {
-  if (is_race_point(tp_index)) {
+  if (is_aat_type_point(tp_index)) {
     const sector_param finish = turnpoint_to_finish(Task[tp_index]);
     FinishLine = finish.type;
     FinishRadius = finish.radius;
@@ -57,7 +60,7 @@ void task::adopt_finish(int tp_index) {
 }
 
 void task::reset_finish(int tp_index) {
-  if (is_race_point(tp_index)) {
+  if (is_aat_type_point(tp_index)) {
     FinishLine = sector_type_t::CIRCLE;
     Task[tp_index].AATType = sector_type_t::CIRCLE;
     Task[tp_index].AATCircleRadius = FinishRadius;

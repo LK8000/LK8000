@@ -18,7 +18,8 @@
 #ifndef _CALC_TASK_TASKFINISH_H_
 #define _CALC_TASK_TASKFINISH_H_
 
-#include "externs.h"
+struct TASK_POINT;
+struct sector_param;
 
 namespace task {
 
@@ -28,13 +29,23 @@ void finish_to_turnpoint(TASK_POINT& tp, const sector_param& finish);
 /** finish type and radius for a turnpoint which becomes the last point. */
 sector_param turnpoint_to_finish(const TASK_POINT& tp);
 
-/** call before adding or moving a point after `tp_index`, currently the last. */
+/**
+ * call before adding or moving a point after `tp_index`, currently the last.
+ * copies the finish settings to the turnpoint at `tp_index`.
+ */
 void release_finish(int tp_index);
 
-/** call when `tp_index` has become the last point, and keeps its own zone. */
+/**
+ * call when `tp_index` has become the last point, and keeps its own zone.
+ * this restores the finish settings from the turnpoint at `tp_index`.
+ */
 void adopt_finish(int tp_index);
 
-/** new last point, without own zone : cylinder, finish radius unchanged. */
+/**
+ *  new last point, without own zone.
+ * This resets the finish settings for the point at `tp_index`.
+ *  finish line = circle and finish radius = unchanged.
+ */
 void reset_finish(int tp_index);
 
 } // namespace task
