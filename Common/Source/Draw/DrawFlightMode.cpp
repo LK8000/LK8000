@@ -115,20 +115,47 @@ static int rescale(int n) {
 // Lightning bolt over the battery icon, shown while the battery is charging
 //
 static void DrawChargingBolt(LKSurface& Surface, const RasterPoint& origin, const PixelSize& size) {
-  // on the 64x32 grid of the battery icons, a little taller than the icon
-  constexpr struct { int x, y; } shape[] = {
-    {37, -5}, {17, 19}, {28, 19}, {23, 37}, {44, 12}, {33, 12}, {37, -5}
-  };
+  // Charging bolt, on the 64x32 grid of the battery icons
+  // (y goes down, one text row = 2 grid units)
+  //
+  //                      4 (37,-5)
+  //                      #
+  //                    ##
+  //                   ###
+  //                 ####
+  //               ######
+  //              ######
+  //            ########
+  //          #########
+  //         #####################  2 (44,12)
+  //       #####################
+  //     ######################
+  // 5  #####################
+  //              #########
+  //             #########
+  //             #######
+  //            ######
+  //           ######
+  //           ####
+  //          ###
+  //          ##
+  //         #
+  //         1 (23,37)
+  //
+  // Inner corners: 0 (28,19) and 3 (33,12). 5 is at (17,19).
+  // Triangle fan: vertex 0 must stay first, as it sees the whole shape.
 
-  RasterPoint bolt[std::size(shape)];
-  for (size_t i = 0; i < std::size(shape); ++i) {
-    bolt[i].x = origin.x + shape[i].x * size.cx / 64;
-    bolt[i].y = origin.y + shape[i].y * size.cy / 32;
+  auto bolt = std::to_array<RasterPoint>(
+      {{28, 19}, {23, 37}, {44, 12}, {33, 12}, {37, -5}, {17, 19}, {28, 19}});
+
+  for (auto& p : bolt) {
+    p.x = origin.x + p.x * size.cx / 64;
+    p.y = origin.y + p.y * size.cy / 32;
   }
 
-  ScopeSelectObject pen(Surface, LKPen_Black_N1);
+  ScopeSelectObject pen(Surface, LKPen_Black_N0);
   ScopeSelectObject brush(Surface, LKBrush_Yellow);
-  Surface.Polygon(bolt, std::size(bolt));
+  Surface.DrawTriangleFan(bolt);
 }
 
 //
@@ -353,10 +380,21 @@ void MapWindow::DrawFlightMode(LKSurface& Surface, const RECT& rc)
   #if TESTBENCH && !defined(KOBO)
   // Battery test in Simmode will be available in testbench mode only
   if (!HaveBatteryInfo && SIMMODE && !(QUICKDRAW)) {
-      PDABatteryPercent-=1;
-      if (PDABatteryPercent<0) {
-          PDABatteryPercent=100;
-      }
+    if (PDABatteryFlag == Battery::CHARGING) {
+      PDABatteryPercent += 1;
+    }
+    else {
+      PDABatteryPercent -= 1;
+    }
+
+    if (PDABatteryPercent < 0) {
+      PDABatteryPercent = 0;
+      PDABatteryFlag = Battery::CHARGING;
+    }
+    else if (PDABatteryPercent > 100) {
+      PDABatteryPercent = 100;
+      PDABatteryFlag = Battery::UNKNOWN;
+    }
   }
   #else
   // If we are not in testbench, no matter simmode is active we shall represent the real battery (as in v5).
