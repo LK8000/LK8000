@@ -623,6 +623,9 @@ void dlgApplyPortraitOverlayGeometry(WndForm* wf) {
 }
 
 void SetDistanceValue(DataField* pField, double Distance) {
+  if (!pField) {
+    return;
+  }
   const double Value = Units::ToDistance(Distance);
   // never clamp a longer distance, loaded from a task file for example.
   const double Max = pField->SetMax(Value);
@@ -633,8 +636,11 @@ void SetDistanceValue(DataField* pField, double Distance) {
 }
 
 bool GetDistanceValue(DataField* pField, double& Distance) {
+  if (!pField) {
+    return false;
+  }
   const double Value = pField->GetAsFloat();
-  if (fabs(Value - Units::ToDistance(Distance)) < 0.000001) {
+  if (std::abs(Value - Units::ToDistance(Distance)) < 0.000001) {
     return false; // not edited
   }
   Distance = Units::FromDistance(Value);
