@@ -1100,7 +1100,9 @@ int DataFieldFloat::SetFromCombo(int iDataFieldIndex, TCHAR *sValue) {
 bool DataFieldFloat::CreateKeyboard(void){
 	TCHAR szText[20];
 	lk::strcpy(szText, GetAsString());
-	const bool edited = dlgNumEntryShowModal(szText,20);
+
+	int MaxInputSize = std::clamp(mInputSize, 2, 20);
+	const bool edited = dlgNumEntryShowModal(szText, MaxInputSize);
 
 	if (mExactInput) {
 		// text can have less digits than the value : keep the value if nothing was typed
