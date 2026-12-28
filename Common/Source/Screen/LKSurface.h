@@ -238,8 +238,6 @@ public:
 
     void DrawPushButton(const RECT& rc, bool bPushed);
 
-    static bool AlphaBlendSupported();
-
  #ifndef ENABLE_OPENGL
     bool Copy(int nXOriginDest, int nYOriginDest, int nWidthDest, int nHeightDest, const LKSurface& Surface, int nXOriginSrc, int nYOriginSrc);
     bool TransparentCopy(int xoriginDest, int yoriginDest, int wDest, int hDest, const LKSurface& Surface, int xoriginSrc, int yoriginSrc);

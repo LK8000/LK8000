@@ -1690,10 +1690,9 @@ static void setVariables(WndForm* pForm) {
         dfe->addEnumText(MsgToken<942>());
         dfe->addEnumText(MsgToken<945>());
 #endif
-        if (LKSurface::AlphaBlendSupported()) {
-            dfe->addEnumText(MsgToken<943>());
-            dfe->addEnumText(MsgToken<946>());
-        }
+        dfe->addEnumText(MsgToken<943>());
+        dfe->addEnumText(MsgToken<946>());
+
         dfe->Set((int)MapWindow::GetAirSpaceFillType());
     }
     wp->RefreshDisplay();
@@ -1723,7 +1722,7 @@ static void setVariables(WndForm* pForm) {
   wp = pForm->FindByName<WndProperty>(TEXT("prpBarOpacity"));
   if (wp) {
     wp->SetVisible(true);
-DataField* dfe = wp->GetDataField();
+    DataField* dfe = wp->GetDataField();
     dfe->addEnumText(TEXT("0 %"));
     dfe->addEnumText(TEXT("5 %"));
     dfe->addEnumText(TEXT("10 %"));
@@ -1745,12 +1744,7 @@ DataField* dfe = wp->GetDataField();
     dfe->addEnumText(TEXT("90 %"));
     dfe->addEnumText(TEXT("95 %"));
     dfe->addEnumText(TEXT("100 %"));
-    if (!LKSurface::AlphaBlendSupported()) {
-        dfe->Set(100 / 5);
-        wp->SetReadOnly(true);
-    } else {
-        dfe->Set(BarOpacity / 5);
-    }
+    dfe->Set(BarOpacity / 5);
     wp->RefreshDisplay();
   }
 

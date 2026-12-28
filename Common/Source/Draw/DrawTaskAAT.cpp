@@ -68,14 +68,11 @@ void MapWindow::DrawTaskAAT(LKSurface& Surface, const RECT& rc) {
 
         const auto oldpen = TempSurface.SelectObject(LK_WHITE_PEN);
         const auto oldbrush = TempSurface.SelectObject(LKBrush_White);
-        if(LKSurface::AlphaBlendSupported()) {
-            // copy original bitmap into temp (for saving fully transparent areas)
-            TempSurface.Copy(rcDraw.left, rcDraw.top,
-                    rcDraw.right - rcDraw.left, rcDraw.bottom - rcDraw.top,
-                    Surface, rcDraw.left, rcDraw.top);
-        } else {
-            TempSurface.Rectangle(rcDraw.left, rcDraw.top, rcDraw.right, rcDraw.bottom);
-        }
+
+        // copy original bitmap into temp (for saving fully transparent areas)
+        TempSurface.Copy(rcDraw.left, rcDraw.top,
+                rcDraw.right - rcDraw.left, rcDraw.bottom - rcDraw.top,
+                Surface, rcDraw.left, rcDraw.top);
 
         TempSurface.SelectObject(LK_NULL_PEN);
 #ifdef HAVE_HATCHED_BRUSH

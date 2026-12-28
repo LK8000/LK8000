@@ -29,7 +29,7 @@ void MapWindow::RenderOverlayGauges(LKSurface& Surface, const RECT& rc) {
 
 void MapWindow::RenderMapWindowBg(LKSurface& Surface, const RECT& rc) {
 
-    if ( (LKSurface::AlphaBlendSupported() && BarOpacity < 100) || mode.AnyPan() ) {
+    if ((BarOpacity < 100) || mode.AnyPan() ) {
         RECT newRect = {0, 0, ScreenSizeX, ScreenSizeY};
         MapWindow::ChangeDrawRect(newRect);
     } else {

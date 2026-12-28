@@ -103,7 +103,7 @@ void bottom_bar::refresh_layout(LKSurface& Surface, const PixelRect& rect) {
 void bottom_bar::fill_background(LKSurface& Surface) {
   const auto& brush_bar = INVERTCOLORS ? LKBrush_Black : LKBrush_Nlight;
 
-  if (LKSurface::AlphaBlendSupported() && MapSpaceMode == MSM_MAP && BarOpacity < 100) {
+  if (MapSpaceMode == MSM_MAP && BarOpacity < 100) {
     if (BarOpacity == 0) {
       _text_color = RGB_BLACK;
     } else {

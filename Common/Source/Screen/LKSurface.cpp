@@ -541,19 +541,9 @@ bool LKSurface::CopyWithMask(int nXDest, int nYDest, int nWidth, int nHeight, co
 }
 
 #endif
-// tries to locate AlphaBlend() function
-// sets pointer to AlphaBlend function (AlphaBlendF) 
-// (returns false when AlphaBlending is not supported)
-bool LKSurface::AlphaBlendSupported() {
-    // always supported on all.
-    return true;
-}
 
 #ifndef ENABLE_OPENGL
 bool LKSurface::AlphaBlend(const RECT& dstRect, const LKSurface& Surface, const RECT& srcRect, uint8_t globalOpacity) {
-    if(!AlphaBlendSupported()) {
-        return false;
-    }
 
 #ifdef USE_GDI
     //BLENDFUNCTION bf = { AC_SRC_OVER, 0, globalOpacity, AC_SRC_ALPHA };
