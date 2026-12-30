@@ -173,6 +173,26 @@ LKColor GetTaskThinLegColor(int tp_index) {
   return RGB_TASKLINECOL;
 }
 
+/**
+ * Color of the "route" leg drawn from turnpoint to turnpoint (through the
+ * turnpoint centers, or through the AAT targets when the task is optimized) :
+ * same as GetTaskLegColor(), except the leg leading to the active turnpoint :
+ * it keeps the original task color (RGB_TASKLINECOL) and is never magenta. The
+ * track to the active turnpoint is already drawn as a solid magenta line from
+ * the aircraft (DrawBearing), and with dash lines this leg is not drawn at all
+ * ('StartTaskPoint' filter) : only the NO_DASH_LINES (GLES / Android) build
+ * draws the whole route as solid lines.
+ * e-ink / greyscale screens keep the original single task color.
+ * Must be called with CritSec_TaskData locked.
+ */
+LKColor GetTaskRouteLegColor(int tp_index) {
+  if (UseTaskPriorityColors() &&
+      (GetTaskPointPriority(tp_index) == task_visual_priority::TARGET)) {
+    return RGB_TASKLINECOL;
+  }
+  return GetTaskLegColor(tp_index);
+}
+
 void DrawTaskPicto(int tp_index, const task::circle_data& data, LKSurface& Surface, const RECT& rc) {
   int center_x = (rc.right - rc.left) / 2;
   int center_y = (rc.bottom - rc.top) / 2;
@@ -642,10 +662,12 @@ void MapWindow::DrawTask(LKSurface& Surface, const RECT& rc, const ScreenProject
        * that an arrow of a lower priority leg can never cover a higher priority
        * leg. Every leg line is drawn (no StartTaskPoint filter, like before),
        * the arrow keeps its own visibility filters below.
+       * The leg leading to the active turnpoint keeps the original task color
+       * (see GetTaskRouteLegColor()) : it is never magenta.
        */
       {
         const line_t leg = {task_polyline[i], task_polyline[i + 1]};
-        LKPen TaskPen(PEN_SOLID, size_tasklines, GetTaskLegColor(dest));
+        LKPen TaskPen(PEN_SOLID, size_tasklines, GetTaskRouteLegColor(dest));
         Surface.SelectObject(TaskPen);
         Surface.Polyline(leg.data(), leg.size(), rc);
       }
@@ -662,8 +684,10 @@ void MapWindow::DrawTask(LKSurface& Surface, const RECT& rc, const ScreenProject
 
         // leg color : visual priority of the destination turnpoint (RGB.h),
         // the leg (and arrow) to the finish is red only when the finish is the
-        // next turnpoint, muted otherwise (see GetTaskLegColor())
-        const LKColor legcolor = GetTaskLegColor(dest);
+        // next turnpoint, muted otherwise (see GetTaskLegColor()) ; the leg to
+        // the active turnpoint keeps the original task color, never magenta
+        // (see GetTaskRouteLegColor())
+        const LKColor legcolor = GetTaskRouteLegColor(dest);
 
 #ifndef NO_DASH_LINES
         // TODO : remove after implement OpenGL Textured Line

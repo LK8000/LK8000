@@ -19,6 +19,12 @@
  *   - everything else   -> RGB_TASKCOLOR_SUBSEQUENT (muted, finish gate included)
  * e-ink / greyscale screens keep the original single task color (RGB_TASKLINECOL).
  *
+ * The "route" leg lines (drawn from turnpoint to turnpoint in DrawTask.cpp :
+ * AAT target polyline, NO_DASH_LINES / Android solid line) use
+ * GetTaskRouteLegColor() there : the leg leading to the active turnpoint keeps
+ * RGB_TASKLINECOL (never magenta), the track to the active turnpoint is the
+ * solid magenta line drawn from the aircraft (DrawBearing).
+ *
  * Implemented in Draw/DrawTask.cpp (task zone / leg color helpers, see the
  * RGB_TASKCOLOR_* constants in RGB.h) and shared with Draw/DrawBearing.cpp, so
  * every place drawing task legs uses the very same destination color selection.
