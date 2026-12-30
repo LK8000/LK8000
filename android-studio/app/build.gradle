@@ -125,7 +125,7 @@ android {
     }
     externalNativeBuild {
         cmake {
-            version "4.1.2"
+            version "4.4.5"
             path "../../CMakeLists.txt"
         }
     }
@@ -155,12 +155,12 @@ dependencies {
     implementation "androidx.camera:camera-lifecycle:1.6.2"
     implementation "androidx.camera:camera-view:1.6.2"
 
-    implementation "androidx.core:core:1.19.1"
+    implementation "androidx.core:core:1.19.0"
     implementation "androidx.constraintlayout:constraintlayout:2.2.2"
-    implementation "androidx.activity:activity:1.13.0"
+    implementation "androidx.activity:activity:1.13.1"
     implementation "androidx.appcompat:appcompat:1.8.0"
 
-    implementation "com.google.zxing:core:3.5.4"
+    implementation "com.google.zxing:core:3.6.0"
 
     implementation "com.github.ytai.ioio:IOIOLibAndroidBluetooth:5.07"
     implementation "com.github.ytai.ioio:IOIOLibAndroidAccessory:5.07"
@@ -176,7 +176,7 @@ dependencies {
     implementation "com.github.brunotl:boost_container_hash:1.90.0"
     implementation "com.github.brunotl:boost_predef:1.90.0"
 
-    implementation "com.google.oboe:oboe:1.11.0"
+    implementation "com.google.oboe:oboe:1.11.2"
     implementation "com.google.android.material:material:1.14.0"
 
     implementation "com.github.brunotl:openssl:3.2.1-beta-5"
