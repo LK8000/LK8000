@@ -88,6 +88,32 @@ constexpr	LKColor RGB_PETROL(RGB_PETROLBLUE);
 // MessageBox 
 constexpr	LKColor RGB_TASKLINECOL(RGB_DGREEN1);
 
+// -------------  TASK COLORS : visual priority by turnpoint order -----------
+// Color of a task point zone (cylinder / sector / line) and of the task leg
+// (track line) leading to it. Only the active turnpoint (the one we fly to) and
+// the next one are highlighted, already passed turnpoints are grey, the others
+// are muted, so that a task with many turnpoints in a small area (or
+// start/finish gates at the same place) stays readable. Used by
+// MapWindow::DrawTask (Draw/DrawTask.cpp), which also holds the line widths
+// (penStartFinish/penGateHighlight/penGateNext/penTarget/...).
+// Start / finish gates are always red (RGB_TASKCOLOR_START_FINISH) : drawn
+// "fully red" (thick red outline) when the gate is the active turnpoint, light
+// green outline with a red core in the middle when it is the next turnpoint
+// (RGB_TASKCOLOR_NEXT), otherwise the classic look (thick task color outline +
+// thin red core). The leg and its arrow take the color of the destination
+// turnpoint, but red only when the gate is the next turnpoint (muted otherwise).
+// e-ink / greyscale screens (IsDithered() && !IsEinkColored()) do not use these
+// colors : they keep the original single color task display (RGB_TASKLINECOL).
+// The thin dashed task lines (AAT planned route and the line from the aircraft
+// to the active turnpoint center) are not highlighted : they keep the original
+// RGB_TASKLINECOL (dark green), only the legs of passed turnpoints are grey.
+// !!! to change the task colors, edit only these 5 constants !!!
+constexpr	LKColor RGB_TASKCOLOR_START_FINISH(RGB_RED);		// start / finish gate, and leg to the next gate
+constexpr	LKColor RGB_TASKCOLOR_TARGET(RGB_MAGENTA);		// active turnpoint (bearing line to it is magenta too)
+constexpr	LKColor RGB_TASKCOLOR_NEXT(RGB_GREEN);			// turnpoint after the active one (light green)
+constexpr	LKColor RGB_TASKCOLOR_SUBSEQUENT(RGB_DGREEN1);		// far ahead turnpoints (muted ; try LKColor(120, 72, 32) for brown)
+constexpr	LKColor RGB_TASKCOLOR_PASSED(RGB_MIDDLEGREY);		// already passed turnpoints (grey ; try RGB_GREY / RGB_DARKGREY)
+
 
 #define RGB_BUTTONS	      (IsDithered() ? RGB_WHITE : RGB_BUTTGREEN) // Color of Menu Buttons
 #define RGB_WINBACKGROUND	(IsDithered() ? RGB_WHITE : RGB_PETROL) // default BackGronud color for WndForm
