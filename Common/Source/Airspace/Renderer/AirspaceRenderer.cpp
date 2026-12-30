@@ -70,9 +70,8 @@ void AirspaceRenderer::Update(CPoint2DArray& geopoints, bool need_clipping, cons
     for (const auto& item : tess_polygon) {
       unsigned type = item.type;
       auto& vertex = item.vertex;
-      auto vbo = std::make_unique<GLArrayBuffer>();
-      vbo->Load(static_cast<GLsizei>(vertex.size() * sizeof(FloatPoint)), vertex.data());
-      _tess_polygon.push_back({type, vertex.size(), std::move(vbo)});
+      auto vbo = std::make_unique<GLArrayBuffer>(vertex);
+      _tess_polygon.emplace_back(type, vertex.size(), std::move(vbo));
     }
 #endif
   }
