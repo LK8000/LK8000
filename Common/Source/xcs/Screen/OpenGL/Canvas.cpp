@@ -200,20 +200,17 @@ void
 Canvas::DrawPolyline(const RasterPoint *points, unsigned num_points)
 {
 #ifdef USE_GLSL
-    glm::mat4 matrix = glm::translate(glm::mat4(1),glm::vec3(1, 1, 0));
+    OpenGL::solid_shader->Use();
+    glm::mat4 matrix = glm::translate(glm::mat4(1),glm::vec3(0.5f, 0.5f, 0));
     glUniformMatrix4fv(OpenGL::solid_modelview, 1, GL_FALSE, glm::value_ptr(matrix));
 #else
     glPushMatrix();
 
 #ifdef HAVE_GLES
-    glTranslatex((GLfixed)1 << 16, (GLfixed)1 << 16, 0);
+    glTranslatex((GLfixed)1 << 15, (GLfixed)1 << 15, 0);
 #else
-    glTranslatef(1, 1, 0.);
+    glTranslatef(0.5f, 0.5f, 0.);
 #endif
-#endif
-    
-#ifdef USE_GLSL
-  OpenGL::solid_shader->Use();
 #endif
 
   pen.Bind();
@@ -244,19 +241,6 @@ Canvas::DrawPolyline(const RasterPoint *points, unsigned num_points)
 void
 Canvas::DrawPolyline(const FloatPoint *points, unsigned num_points) {
 #ifdef USE_GLSL
-  glm::mat4 matrix = glm::translate(glm::mat4(1),glm::vec3(1, 1, 0));
-    glUniformMatrix4fv(OpenGL::solid_modelview, 1, GL_FALSE, glm::value_ptr(matrix));
-#else
-  glPushMatrix();
-
-#ifdef HAVE_GLES
-  glTranslatex((GLfixed)1 << 16, (GLfixed)1 << 16, 0);
-#else
-  glTranslatef(1, 1, 0.);
-#endif
-#endif
-
-#ifdef USE_GLSL
   OpenGL::solid_shader->Use();
 #endif
 
@@ -275,13 +259,6 @@ Canvas::DrawPolyline(const FloatPoint *points, unsigned num_points) {
   }
 
   pen.Unbind();
-
-#ifdef USE_GLSL
-  glUniformMatrix4fv(OpenGL::solid_modelview, 1, GL_FALSE,
-                       glm::value_ptr(glm::mat4(1)));
-#else
-  glPopMatrix();
-#endif
 
 }
 
