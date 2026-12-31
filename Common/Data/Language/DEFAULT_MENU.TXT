@@ -95,17 +95,17 @@ event=AutoLogger stop
 mode=default
 type=gce
 data=FLIGHTMODE_FINALGLIDE_ABOVE
-event=StatusMessage ZYX932
+event=Service FINALGLIDEABOVE
 
 mode=default
 type=gce
 data=FLIGHTMODE_FINALGLIDE_BELOW
-event=StatusMessage ZYX933
+event=Service FINALGLIDEBELOW
 
 mode=default
 type=gce
 data=FLIGHTMODE_FINALGLIDE_TERRAIN
-event=StatusMessage ZYX934
+event=Service FINALGLIDETERRAIN
 
 
 mode=default

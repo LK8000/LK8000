@@ -18,10 +18,12 @@ enum {
   MSG_GLIDECOMPUTER,
   MSG_COMMS,
   MSG_ALARM,
+  MSG_FINALGLIDE, // shown with the big font
 };
 
 
 class WndMessage;
+class LKFont;
 
 class Message {
  public:
@@ -96,6 +98,8 @@ class Message {
   static PixelRect rcmsg; // maximum message size
   static WndMessage WndMsg;
   static tstring msgText;
+  static bool bigFont; // a message shown with the big font is visible
+  static const LKFont& GetFont();
   static void Resize();
   static bool hidden;
 };
