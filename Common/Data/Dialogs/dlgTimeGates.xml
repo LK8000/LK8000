@@ -3,7 +3,7 @@
   <WndForm Name="frmTimeGates" Type="Dialog" X="0" Y="0" Width="240" Height="240" Caption="_@M513_" Font="2" >
     <WndButton   Caption="_@M186_"    X="2" Y="2" Width="60"  Height="33" Font="2" OnClickNotify="OnCloseClicked" Tag="1"/>
 
-    <WndProperty Name="prpPGOptimizeRoute" Caption="_@M1686_"  X="2" Y="40" Width="236" Height="22" CaptionWidth="150" Font="2" Help="_@H9999_">
+    <WndProperty Name="prpPGOptimizeRoute" Caption="_@M1686_"  X="2" Y="40" Width="236" Height="22" CaptionWidth="150" Font="2" Help="_@H1368_">
       <DataField DataType="boolean"/>
     </WndProperty>
     <WndProperty Name="prpGateType" Caption="_@M845_" X="2" Y="-1" Width="236" Height="22" CaptionWidth="150" Font="2" Help="_@H1365_">
