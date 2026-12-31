@@ -2649,5 +2649,9 @@
     "_@M002281_": "Tracking Profile",
     "_@M002379_": "Delete Profile?",
     "_@M002521_": "Direct To",
-    "_@M002522_": "Direct\nTo"
+    "_@M002522_": "Direct\nTo",
+    "_@M002523_": "Thermal Trend",
+    "_@M002524_": "Th.Trnd",
+    "_@M002537_": "Thermal Trend period",
+    "_@H001376_": "How far back the Thermal Trend value looks. A thermal this many minutes older counts half, twice as old a quarter.\nShort: follows the last thermals quickly, but jumps. Long: calm, but slow to see that the day changes.\nThe arrow does not use this setting."
 }

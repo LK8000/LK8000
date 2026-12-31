@@ -9,6 +9,7 @@
 #include "externs.h"
 #include "AATDistance.h"
 #include "ThermalHistory.h"
+#include "ThermalTrend.h"
 
 
 
@@ -117,6 +118,7 @@ void ResetFlightStats(NMEA_INFO *Basic, DERIVED_INFO *Calculated) {
 
     // Reset Thermal History
     InitThermalHistory();
+    ResetThermalTrend(Calculated);
 
 }
 

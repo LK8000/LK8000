@@ -722,6 +722,7 @@
 #define LK_AVERAGE_GS   158 // average ground speed
 #define LK_NEXT_AVG_ETE   159 // next ETE for AvgGS
 #define LK_NEXT_AVG_ETA   160 // next ETA for AvgGS
+#define LK_TH_TREND       161 // climb to expect now, recent thermals count most
 
 // The following values are not available for custom configuration
 

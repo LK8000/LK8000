@@ -185,6 +185,7 @@ GEXTERN short GlideBarMode;
 GEXTERN short ArrivalValue;
 GEXTERN short NewMapDeclutter;
 GEXTERN short AverEffTime;
+GEXTERN int ThermalTrendTime; // minutes, a climb this much older counts half
 GEXTERN bool DrawBottom;
 GEXTERN short BottomMode; // Stripe number
 GEXTERN short TopSize;

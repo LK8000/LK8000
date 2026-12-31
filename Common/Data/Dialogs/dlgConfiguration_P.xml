@@ -254,34 +254,37 @@
     </WndFrame>
 
     <WndFrame Name="frmFinalGlide" X="1" Y="0" Width="-1" Height="222" Font="2">
-      <WndProperty Name="prpAutoWind" Caption="_@M114_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H139_">
+      <WndProperty Name="prpAutoWind" Caption="_@M114_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H139_">
         <DataField Name="" DataType="enum" Min="0" Max="50" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpWindCalcSpeed" Caption="_@M744_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H140_" Keyboard="1">
+      <WndProperty Name="prpWindCalcSpeed" Caption="_@M744_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H140_" Keyboard="1">
         <DataField Name="" DataType="double" DisplayFormat="%.0f %s" EditFormat="%.0f" Min="5" Max="200" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpWindCalcTime" Caption="_@M745_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H141_">
+      <WndProperty Name="prpWindCalcTime" Caption="_@M745_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H141_">
         <DataField Name="" DataType="double" DisplayFormat="%.0f s" EditFormat="%.0f" Min="5" Max="20" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpAutoMcStatus" Caption="_@M109_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H1255_">
+      <WndProperty Name="prpAutoMcStatus" Caption="_@M109_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H1255_">
         <DataField Name="" DataType="boolean"/>
       </WndProperty>
-      <WndProperty Name="prpAutoMcMode" Caption="_@M109_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H142_">
+      <WndProperty Name="prpAutoMcMode" Caption="_@M109_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H142_">
         <DataField Name="" DataType="enum" Min="0" Max="50" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpAverEffTime" Caption="_@M371_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H143_">
+      <WndProperty Name="prpAverEffTime" Caption="_@M371_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H143_">
         <DataField Name="" DataType="enum" Min="0" Max="10" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpThermalLocator" Caption="_@M715_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H144_">
+      <WndProperty Name="prpThermalTrendTime" Caption="_@M2537_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H1376_">
+        <DataField Name="" DataType="enum" Min="0" Max="10" Step="1"/>
+      </WndProperty>
+      <WndProperty Name="prpThermalLocator" Caption="_@M715_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H144_">
         <DataField Name="" DataType="enum" Min="0" Max="2" Step="1"/>
       </WndProperty>
-      <WndProperty Name="prpOrbiter" Caption="_@M713_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H145_">
+      <WndProperty Name="prpOrbiter" Caption="_@M713_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H145_">
         <DataField Name="" DataType="boolean"/>
       </WndProperty>
-      <WndProperty Name="prpAutoForceFinalGlide" Caption="_@M108_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2"  Help="_@H146_">
+      <WndProperty Name="prpAutoForceFinalGlide" Caption="_@M108_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2"  Help="_@H146_">
         <DataField Name="" DataType="boolean"/>
       </WndProperty>
-      <WndProperty Name="prpEnableNavBaroAltitude" Caption="_@M770_" X="0" Y="-1" Width="-1" Height="22" CaptionWidth="150" Font="2" Help="_@H147_">
+      <WndProperty Name="prpEnableNavBaroAltitude" Caption="_@M770_" X="0" Y="-1" Width="-1" Height="20" CaptionWidth="150" Font="2" Help="_@H147_">
         <DataField Name="" DataType="boolean"/>
       </WndProperty>
     </WndFrame>

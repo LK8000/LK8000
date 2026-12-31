@@ -63,7 +63,8 @@ class bottom_bar final {
   void draw_sys_data(LKSurface& Surface) const;
   void draw_cus_data(LKSurface& Surface) const;
 
-  void draw_box(LKSurface& Surface, unsigned box_num, TCHAR* Value, TCHAR* Unit, TCHAR* Title, DrawBmp_t& Bmp) const;
+  void draw_box(LKSurface& Surface, unsigned box_num, TCHAR* Value, TCHAR* Unit, TCHAR* Title, DrawBmp_t& Bmp,
+                const LKColor& valid_color) const;
 
   unsigned get_box_count() const {
     return _row_count * _col_count;

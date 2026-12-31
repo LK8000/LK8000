@@ -85,6 +85,7 @@ const char szRegistryAutoOrientScale[] = "AutoOrientScale3";
 const char szRegistryAutoWind[] = "AutoWind";
 const char szRegistryAutoZoom[] = "AutoZoom";
 const char szRegistryAverEffTime[] = "AverEffTime1";
+const char szRegistryThermalTrendTime[] = "ThermalTrendTime";
 const char szRegistryBallastSecsToEmpty[] = "BallastSecsToEmpty1";
 const char szRegistryBarOpacity[] = "BarOpacity";
 const char szRegistryBestWarning[] = "BestWarning";

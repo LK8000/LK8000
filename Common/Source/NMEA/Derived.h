@@ -48,6 +48,11 @@ struct DERIVED_INFO {
   double LastThermalAverage = {};
   double LastThermalGain = {};
   double LastThermalTime = {};
+
+  // see Calc/ThermalTrend.h, display only
+  double ThermalTrend = {};         // climb to expect now, 0 : not known
+  int ThermalTrendDirection = {};   // -1 weakening, 1 getting stronger
+  int ThermalTrendCompare = {};     // while circling : 1 worth it, -1 weaker than the trend
   double ClimbStartLat = {};
   double ClimbStartLong = {};
   double ClimbStartAlt = {};

@@ -17,6 +17,7 @@
 #include "Atmosphere.h"
 #include "Calc/DoCalculationsGLoad.h"
 #include "Calc/Vario.h"
+#include "Calc/ThermalTrend.h"
 
 
 extern void Heading(NMEA_INFO *Basic, DERIVED_INFO *Calculated);
@@ -142,6 +143,7 @@ bool DoCalculations(NMEA_INFO *Basic, DERIVED_INFO *Calculated)
   AverageClimbRate(Basic,Calculated); // require Gload
   ThermalGain(Basic,Calculated);
   LastThermalStats(Basic, Calculated);
+  UpdateThermalTrend(Basic, Calculated);
   //  ThermalBand(Basic, Calculated); moved to % circling function
   MaxHeightGain(Basic,Calculated);
 

@@ -533,6 +533,7 @@ add_library( LK8000 SHARED
     Common/Source/Calc/TerrainHeight.cpp
     Common/Source/Calc/ThermalBand.cpp
     Common/Source/Calc/ThermalHistory.cpp
+    Common/Source/Calc/ThermalTrend.cpp
     Common/Source/Calc/ThermalLocator.cpp
     Common/Source/Calc/TotalEnergy.cpp
     Common/Source/Calc/Trace.cpp
