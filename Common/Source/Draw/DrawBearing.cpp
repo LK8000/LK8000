@@ -16,8 +16,7 @@
 #include "GADirectTo.h"
 #include "utils/2dpclip.h"
 #include "LKObjects.h"
-
-extern LKColor taskcolor;
+#include "TaskColors.h"
 
 void MapWindow::DrawBearing(LKSurface& Surface, const RECT& rc, const ScreenProjection& _Proj)
 {
@@ -124,13 +123,6 @@ void MapWindow::DrawBearing(LKSurface& Surface, const RECT& rc, const ScreenProj
       startLat = targetLat;
       startLon = targetLon;
 
-      // When GA off-task DirectTo is active the first leg in the loop is the
-      // rejoin leg (DirectToWP → Task[ActiveTaskPoint]).  Draw it like a task
-      // leg (DrawMulticolorDashLine + arrow) so it is visually distinct from
-      // the solid magenta bearing line but consistent with the task rendering.
-      bool draw_rejoin = ISGAAIRCRAFT && DirectToActive
-                         && ValidWayPointFast(DirectToWaypointIndex);
-
 #ifdef HAVE_GLES
       typedef FloatPoint ScrPt;
 #else
@@ -154,18 +146,18 @@ void MapWindow::DrawBearing(LKSurface& Surface, const RECT& rc, const ScreenProj
             targetLon = WayPointList[Task[i].Index].Longitude;
           }
 
-          if (draw_rejoin) {
-            ScrPt spt1 = ToScrPt(startLat, startLon);
-            ScrPt spt2 = ToScrPt(targetLat, targetLon);
-            if (LKGeom::ClipLine(rc, spt1, spt2)) {
-              const RasterPoint pt1((int)spt1.x, (int)spt1.y);
-              const RasterPoint pt2((int)spt2.x, (int)spt2.y);
-              DrawMulticolorDashLine(Surface, size_tl, pt1, pt2, taskcolor, RGB_BLACK, rc);
-            }
-            draw_rejoin = false;
-          } else {
-            DrawGreatCircle(Surface, rc, _Proj, startLon, startLat,
-                            targetLon, targetLat);
+          // Future leg to Task[i] (for GA off-task DirectTo the first one is the
+          // rejoin leg DirectToWP → Task[ActiveTaskPoint]) : drawn like a task
+          // leg in DrawTask, with the same destination color selection
+          // (GetTaskLegColor, see TaskColors.h), so every leg keeps the color it
+          // has in the task rendering. Only the leg from the aircraft to the
+          // active turnpoint (DrawGreatCircle above) stays magenta.
+          ScrPt spt1 = ToScrPt(startLat, startLon);
+          ScrPt spt2 = ToScrPt(targetLat, targetLon);
+          if (LKGeom::ClipLine(rc, spt1, spt2)) {
+            const RasterPoint pt1((int)spt1.x, (int)spt1.y);
+            const RasterPoint pt2((int)spt2.x, (int)spt2.y);
+            DrawMulticolorDashLine(Surface, size_tl, pt1, pt2, GetTaskLegColor(i), RGB_BLACK, rc);
           }
 
           startLat = targetLat;
