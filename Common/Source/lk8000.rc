@@ -92,6 +92,7 @@ IDR_XML_TOPOLOGY        XMLDIALOG                "../Data/Dialogs/dlgTopology.xm
 IDR_XML_CUSTOMKEYS      XMLDIALOG                "../Data/Dialogs/dlgCustomKeys.xml"
 IDR_XML_BOTTOMBAR       XMLDIALOG                "../Data/Dialogs/dlgBottomBar.xml"
 IDR_XML_INFOPAGES       XMLDIALOG                "../Data/Dialogs/dlgInfoPages.xml"
+IDR_XML_INFOPAGES_L     XMLDIALOG                "../Data/Dialogs/dlgInfoPages_L.xml"
 IDR_XML_WAYPOINTTERRAIN XMLDIALOG                "../Data/Dialogs/dlgWaypointOutOfTerrain.xml"
 IDR_XML_LKAIRSPACEWARNING_P XMLDIALOG                "../Data/Dialogs/dlgLKAirspaceWarning_P.xml"
 IDR_XML_LKAIRSPACEWARNING_L XMLDIALOG                "../Data/Dialogs/dlgLKAirspaceWarning_L.xml"

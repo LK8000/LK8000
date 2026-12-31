@@ -514,7 +514,7 @@ void MapWindow::DrawNearest(LKSurface& Surface, const RECT& rc) {
             pSortedNumber = &SortedNumber;
             pLastDoNearest = &LastDoNearest;
             pNearestDataReady = &NearestDataReady;
-            headertoken[0] = ScreenLandscape ? MsgToken<1312>() : MsgToken<1311>(); // LKTOKEN _@M1311_ "LND" _@M1312_ "LNDB"
+            headertoken[0] = MsgToken<1311>(); // "LND": same name as in Configure Info Pages
             headertoken[1] = compact_headers ? MsgToken<1300>() : MsgToken<1304>(); // LKTOKEN _@M1300_ "Dist"  _@M1304_ "Distance"
             headertoken[2] = compact_headers ? MsgToken<1301>() : MsgToken<1305>(); // LKTOKEN _@M1301_ "Dir" LKTOKEN _@M1305_ "Direction"
             headertoken[3] = compact_headers ? MsgToken<1302>() : MsgToken<1306>(); // LKTOKEN _@M1302_ "rEff"  LKTOKEN _@M1306_ "ReqEff"
@@ -527,7 +527,7 @@ void MapWindow::DrawNearest(LKSurface& Surface, const RECT& rc) {
             pSortedNumber = &SortedNumber;
             pLastDoNearest = &LastDoNearest;
             pNearestDataReady = &NearestDataReady;
-            headertoken[0] = ScreenLandscape ? MsgToken<1314>() : MsgToken<1313>(); // LKTOKEN _@M1313_ "APT"  _@M1314_ "APTS"
+            headertoken[0] = MsgToken<1313>(); // "APT": same name as in Configure Info Pages
             headertoken[1] = compact_headers ? MsgToken<1300>() : MsgToken<1304>();
             headertoken[2] = compact_headers ? MsgToken<1301>() : MsgToken<1305>();
             headertoken[3] = compact_headers ? MsgToken<1302>() : MsgToken<1306>();

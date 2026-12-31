@@ -128,7 +128,8 @@ static CallBackTableEntry_t CallBackTable[]={
 void dlgInfoPagesShowModal(void){
 
   WndProperty *wp;
-  wf = dlgLoadFromXML(CallBackTable, IDR_XML_INFOPAGES);
+  // Landscape: two wide columns, portrait: one
+  wf = dlgLoadFromXML(CallBackTable, ScreenLandscape ? IDR_XML_INFOPAGES_L : IDR_XML_INFOPAGES);
 
   if (!wf) return;
 
